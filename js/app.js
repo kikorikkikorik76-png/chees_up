@@ -10,8 +10,9 @@ const stats=Object.assign({w:0,l:0,d:0,rating:800,streak:0,best:0,solved:0},stor
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 
 /* ---------- фигуры (оригинальные рисунки CHEES.UP в классической форме) ---------- */
-function pieceSvg(p){
- const dark=p&8,line=dark?'#0e1114':'#2b2f33',det=dark?'#c9d1d9':'#2b2f33',g=dark?'url(#gB)':'url(#gW)';
+let pieceSkin='classic';
+function pieceSvg(p,skin=pieceSkin){
+ const c=p&8?1:0,look=Skins.pieceLook(skin),line=look.line[c],det=look.det[c],g=`url(#g_${skin}_${c})`;
  const base='<path d="M27 76H73Q76 76 76 79.5Q76 83 73 83H27Q24 83 24 79.5Q24 76 27 76Z"/><path d="M22 83H78Q83 85 83 90V93Q83 95 81 95H19Q17 95 17 93V90Q17 85 22 83Z"/>';
  const cut=d=>`<path d="${d}" fill="none" stroke="${det}" stroke-width="2.6"/>`;
  const t=[,
@@ -21,30 +22,34 @@ function pieceSvg(p){
  '<path d="M33 37H67L65 66L72 76H28L35 66Z"/><path d="M23 14H35V22H44V14H56V22H65V14H77V31L68 39H32L23 31Z"/>'+cut('M34 39H66M35 66H65')+base,
  '<path d="M29 76L25 59L13 27L32 47L31 19L44 44L50 14L56 44L69 19L68 47L87 27L75 59L71 76Z"/><circle cx="12" cy="24" r="5.5"/><circle cx="31" cy="15" r="5.5"/><circle cx="50" cy="10" r="5.5"/><circle cx="69" cy="15" r="5.5"/><circle cx="88" cy="24" r="5.5"/>'+cut('M27 60Q50 53 73 60M29 69Q50 63 71 69')+base,
  '<path d="M46 4H54V11H61V19H54V31H46V19H39V11H46Z"/><path d="M50 40C54 29 64 26 73 29C86 34 86 48 76 58L69 65L72 76H28L31 65L24 58C14 48 14 34 27 29C36 26 46 29 50 40Z"/>'+cut('M50 40V58M31 65Q50 57 69 65')+base][p&7];
- return `<svg viewBox="0 0 100 100"><g fill="${g}" stroke="${line}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">${t}</g></svg>`;
+ const shape=t,body=`<g fill="${g}" stroke="${line}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">${shape}</g>`;
+ if(!look.decor)return `<svg viewBox="0 0 100 100">${body}</svg>`;
+ /* тема: узор обрезается по силуэту, украшения лежат сверху */
+ const d=look.decor(c,det),clip=`cp_${p&7}`,solid=shape.replace(/<path d="[^"]*" fill="none"[^>]*\/>/g,'');
+ return `<svg viewBox="0 0 100 100"><clipPath id="${clip}">${solid.replace(/<(path|circle|ellipse)([^>]*?) (?:fill|stroke)="[^"]*"/g,'<$1$2')}</clipPath>${body}<g clip-path="url(#${clip})">${d.inside}</g>${d.top}</svg>`;
 }
-document.body.insertAdjacentHTML('afterbegin','<svg width="0" height="0" style="position:absolute"><defs><linearGradient id="gW" gradientUnits="userSpaceOnUse" x1="20" y1="0" x2="85" y2="0"><stop offset="0" stop-color="#fff"/><stop offset=".55" stop-color="#f6f5f1"/><stop offset="1" stop-color="#c6c3bb"/></linearGradient><linearGradient id="gB" gradientUnits="userSpaceOnUse" x1="20" y1="0" x2="85" y2="0"><stop offset="0" stop-color="#646a70"/><stop offset=".45" stop-color="#43484d"/><stop offset="1" stop-color="#24272b"/></linearGradient></defs></svg>');
+const gradient=(skin,c)=>{const s=Skins.pieceLook(skin).stops[c];return `<linearGradient id="g_${skin}_${c}" gradientUnits="userSpaceOnUse" x1="20" y1="0" x2="85" y2="0"><stop offset="0" stop-color="${s[0]}"/><stop offset=".5" stop-color="${s[1]}"/><stop offset="1" stop-color="${s[2]}"/></linearGradient>`};
+/* градиенты всех наборов лежат в одном скрытом блоке — для фигур, вставленных прямо в страницу */
+document.body.insertAdjacentHTML('afterbegin','<svg width="0" height="0" style="position:absolute"><defs>'+[...Skins.PIECES.map(x=>x[0]),...Object.keys(Skins.THEMES).map(k=>'t_'+k)].map(k=>gradient(k,0)+gradient(k,1)).join('')+'</defs></svg>');
 
 const pieceCache={};
-const PIECE_SETS={classic:[['#fff','#f6f5f1','#c6c3bb'],['#646a70','#43484d','#24272b']],amber:[['#fff6d8','#f8dc92','#d3a24a'],['#8a5434','#603620','#34190e']],ruby:[['#ffffff','#e4f4fb','#a9cfe0'],['#c4505a','#95303d','#561620']]};
 function setPieces(name){
- const set=PIECE_SETS[name]||PIECE_SETS.classic;
- ['#gW','#gB'].forEach((id,i)=>[...$(id).children].forEach((st,j)=>st.setAttribute('stop-color',set[i][j])));
+ pieceSkin=name;
  for(const k in pieceCache)delete pieceCache[k];
  Board.pieces.forEach(o=>o.el.remove());Board.pieces.clear();
  $$('#palette button').forEach(x=>{if(+x.dataset.p)x.innerHTML=pieceSvg(+x.dataset.p)});
 }
 /* реплика тренера «сама по себе»: молчит, если голос выключен или не записан */
 const speak=(segs,done)=>{if(cfg.talk)Voice.say(segs,done,true);else done&&done(false)};
-const owl=mood=>Art.owl(mood,Meta.data.equip.o);
+const owl=mood=>Art.owl(mood,Meta.data.equip);
 const pieceSrc=p=>pieceUrl(p).slice(5,-2);
-function pieceUrl(p){
- if(!pieceCache[p]){
-  const defs=document.querySelector('#gW').parentNode.outerHTML;
-  const s=pieceSvg(p).replace('<svg ','<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200" ').replace('<g ',defs+'<g ');
-  pieceCache[p]=`url("data:image/svg+xml,${encodeURIComponent(s)}")`;
+function pieceUrl(p,skin=pieceSkin){
+ const key=skin+':'+p;
+ if(!pieceCache[key]){
+  const s=pieceSvg(p,skin).replace('<svg ','<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200" ').replace('>','><defs>'+gradient(skin,p&8?1:0)+'</defs>');
+  pieceCache[key]=`url("data:image/svg+xml,${encodeURIComponent(s)}")`;
  }
- return pieceCache[p];
+ return pieceCache[key];
 }
 
 const ICONS={'home': 'M3 11L12 4L21 11M6 10V20H18V10M10 20V14H14V20', 'play': 'M7 20H18M8 20C8 15 14 13 13 10L7 13L5 10L11 5V3L14 5C18 7 19 12 17 20', 'puzzle': 'M12 3L14.5 9.5L21 12L14.5 14.5L12 21L9.5 14.5L3 12L9.5 9.5Z', 'search': 'M10.5 4A6.5 6.5 0 1 0 10.6 4M15.5 15.5L21 21', 'edit': 'M4 20L5 15L16 4L20 8L9 19ZM13 7L17 11', 'gear': 'M4 7H20M4 17H20M9 4V10M15 14V20', 'flag': 'M6 21V4M6 5H18L15 9L18 13H6', 'left': 'M15 5L8 12L15 19', 'right': 'M9 5L16 12L9 19', 'repeat': 'M5 12A7 7 0 1 0 8 6M8 2V7H13', 'plus': 'M12 5V19M5 12H19', 'sound': 'M4 10V14H8L13 19V5L8 10ZM16 9Q19 12 16 15M18.5 6Q23 12 18.5 18'};
@@ -69,7 +74,7 @@ const AI=(()=>{
   j.res(run(m))},260)};
  function make(){
   if(broken)return null;
-  try{return new Worker('js/worker.js?v=4')}catch(e){broken=true;return null}
+  try{return new Worker('js/worker.js?v=5')}catch(e){broken=true;return null}
  }
  /* отдельный поток на каждый канал */
  function chan(){let w=null;const wait=new Map();
@@ -799,7 +804,7 @@ function init(){
  $('#eTurn').onchange=()=>Editor.sync();
  on('eAn',()=>{const l=new Line(Editor.fen());Ctl.go('analysis');Analysis.open(l)});on('ePlay',()=>fromFen(new Chess(Editor.fen()).fen()));
  $('#sName').value=cfg.name;$('#sTheme').value=cfg.theme;
- const save=()=>{cfg.name=$('#sName').value.trim()||'Ты';cfg.theme=$('#sTheme').value;for(const k of['sound','talk','coords','legal','queen','lite'])cfg[k]=$('#s'+k[0].toUpperCase()+k.slice(1)).checked;document.body.dataset.theme=cfg.theme;lite();store.set('cfg',cfg);Hub.changed()};
+ const save=()=>{cfg.name=$('#sName').value.trim()||'Ты';cfg.theme=$('#sTheme').value;for(const k of['sound','talk','coords','legal','queen','lite'])cfg[k]=$('#s'+k[0].toUpperCase()+k.slice(1)).checked;Hub.board();lite();store.set('cfg',cfg);Hub.changed()};
  for(const k of['sound','talk','coords','legal','queen','lite']){const e=$('#s'+k[0].toUpperCase()+k.slice(1));e.checked=cfg[k];e.onchange=save}
  $('#sName').oninput=save;$('#sTheme').onchange=save;
  on('sReset',()=>modal('Сбросить всё?','Статистика, архив и текущая партия будут удалены.',[['Удалить',()=>{Object.assign(stats,{w:0,l:0,d:0,rating:800,streak:0,best:0,solved:0});store.set('stats',stats);store.set('reviewed',[]);Meta.reset();Hub.equip();store.set('archive',[]);store.set('game',null);Play.stop();Play.started=false;Play.line=new Line();toast('Сброшено')},1],['Отмена']]));

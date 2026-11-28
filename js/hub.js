@@ -9,15 +9,12 @@ const BOTS=[
  {n:'Проф. Цугцванг',d:'Долго думает и больно бьёт',p:5,c:'#b9702f'},
  {n:'Железный Мат',d:'Максимальная сила движка',p:6,c:'#4a4f57'}];
 const botAva=l=>`<span class="botava" style="background:${BOTS[l-1].c}">${pieceSvg(BOTS[l-1].p)}</span>`;
-const BOARDS={club:['#eadcc0','#9a6b47'],blue:['#eadcc0','#9a6b47'],green:['#eef0d8','#6f8f5a'],wood:['#f0d9b5','#a9764f'],violet:['#e9e4f5','#7d6ba8'],gray:['#dfe3e6','#74808a'],ocean:['#d6ecef','#3f7f93'],candy:['#fbe6ea','#c9708c'],night:['#8f9bb8','#3b4563'],gold:['#fbecc0','#b58a2e']};
-BOARDS.blue=['#e2ebf2','#5f86a8'];
 const Hub={
- qtab:'daily',ptab:'me',queue:[],ready:false,cloudTimer:0,
+ qtab:'daily',ptab:'me',stab:'sets',queue:[],ready:false,cloudTimer:0,
  init(){
   Voice.inTelegram=()=>TG.on;
   Voice.onMissing=()=>toast('Озвучка ещё не записана — нужен запуск «Озвучить тренера» на GitHub');
   Meta.init(store.get('meta',null),{save:m=>{store.set('meta',m);this.push()},news:n=>this.news(n)});
-  const css=document.createElement('style');css.textContent=Object.entries(BOARDS).map(([k,[l,d]])=>`body[data-theme=${k}]{--light:${l};--dark:${d}}`).join('');document.head.appendChild(css);
   this.equip();this.themes();
   const row=$('#botRow');BOTS.forEach((b,i)=>{const x=document.createElement('button');x.type='button';x.style.setProperty('--c',b.c);x.onclick=e=>{e.preventDefault();$('#level').value=i+1;this.bot()};row.appendChild(x)});
   setTimeout(()=>{this.bot();this.pull()});
@@ -25,20 +22,29 @@ const Hub={
   document.addEventListener('visibilitychange',()=>{if(!document.hidden&&['home','quests'].includes(Ctl.view))Ctl.go(Ctl.view)});
  },
  equip(){
+  const e=Meta.data.equip;
   if(!Meta.data.own.includes('b:'+cfg.theme)){cfg.theme='club';store.set('cfg',cfg)}
-  document.body.dataset.theme=cfg.theme;setPieces(Meta.data.equip.p);
+  if(!Meta.data.own.includes('p:'+e.p))e.p='classic';
+  setPieces(e.p);this.board();
+ },
+ /* цвета полей, а для тем — картинка всей доски */
+ board(){
+  const b=Skins.boardLook(cfg.theme),st=document.body.style;
+  st.setProperty('--light',b.l);st.setProperty('--dark',b.d);
+  if(b.tex)st.setProperty('--tex',Skins.texture(b.tex));else st.removeProperty('--tex');
+  document.body.classList.toggle('tex',!!b.tex);
  },
  themes(){
-  const s=$('#sTheme');s.innerHTML=Meta.SHOP.filter(x=>x.g==='b'&&Meta.data.own.includes(x.id)).map(x=>`<option value="${x.key}">${x.n}</option>`).join('');s.value=cfg.theme;
+  const s=$('#sTheme');s.innerHTML=Meta.SHOP.filter(x=>x.g==='b'&&Meta.data.own.includes(x.id)).map(x=>`<option value="${x.key}">${x.theme?'Тема: ':''}${x.n}</option>`).join('');s.value=cfg.theme;
  },
- changed(){},
+ changed(){if(Meta.data.equip.b!==cfg.theme)Meta.equip('b',cfg.theme)},
  /* ---- облако Telegram: прогресс переезжает между устройствами ---- */
  pull(){
   if(!TG.cloud)return;
   TG.cloud.get('save').then(v=>{
    if(v===undefined)return;this.ready=true;
    let x=null;try{x=v&&JSON.parse(v)}catch(e){}
-   if(x&&x.m&&x.m.ts>Meta.data.ts){Meta.load(x.m);Object.assign(stats,x.s);store.set('stats',stats);store.set('meta',Meta.data);this.equip();this.themes();if(['home','quests','profile','puzzles'].includes(Ctl.view))Ctl.go(Ctl.view)}
+   if(x&&x.m&&x.m.ts>Meta.data.ts){Meta.load(x.m);Object.assign(stats,x.s);if(Meta.data.equip.b){cfg.theme=Meta.data.equip.b;store.set('cfg',cfg)}store.set('stats',stats);store.set('meta',Meta.data);this.equip();this.themes();if(['home','quests','profile','puzzles'].includes(Ctl.view))Ctl.go(Ctl.view)}
    else if(Meta.data.ts)this.push();
   });
  },
@@ -164,12 +170,8 @@ const Hub={
    <div class="stats">${[['Победы',stats.w],['Ничьи',stats.d],['Поражения',stats.l],['Звёзды',Meta.starsTotal()+'/24'],['Задачи',stats.solved],['Блиц',m.rush],['!! ходы',m.c.brilliant||0],['Дней в клубе',m.day.total]].map(([a,b])=>`<div><b>${b}</b><small>${a}</small></div>`).join('')}</div>
    <div class="card"><div class="qtitle"><b>Рейтинг задач</b><small>${stats.rating}</small></div>${graph}</div>
    <div class="tools3"><button data-go="analysis">${icon('search')}<span>Анализ</span></button><button data-go="editor">${icon('edit')}<span>Редактор</span></button><button data-go="settings">${icon('gear')}<span>Настройки</span></button></div>`;
-  }else if(t==='shop'){
-   const preview=it=>it.g==='b'?`<span class="swatch" style="--l:${BOARDS[it.key][0]};--d:${BOARDS[it.key][1]}"></span>`:it.g==='o'?`<span class="coachface">${Art.owl('calm',it.key)}</span>`:it.g==='p'?`<span class="sets">${PIECE_SETS[it.key].map(c=>`<i style="background:linear-gradient(90deg,${c.join()})"></i>`).join('')}</span>`:Art.ico('shield','big');
-   body=[['f','Для серии'],['b','Доски'],['p','Фигуры'],['o','Наряды Филина']].map(([g,n])=>`<h2>${n}</h2><div class="shop">${Meta.SHOP.filter(x=>x.g===g).map(it=>{
-    const own=m.own.includes(it.id),used=own&&(g==='b'?cfg.theme===it.key:m.equip[g]===it.key);
-    return `<button class="item ${used?'used':''}" data-item="${it.id}">${preview(it)}<b>${it.n}</b><small>${used?'Выбрано ✓':own?'Выбрать':Art.ico('coin')+it.price}${g==='f'?` · есть ${m.day.freeze}/2`:''}</small></button>`}).join('')}</div>`).join('')+'<p class="note">Монеты зарабатываются игрой и квестами. Платежей в приложении нет.</p>';
-  }else{
+  }else if(t==='shop')body=this.shop();
+  else{
    const a=store.get('archive',[]);
    body=a.length?a.map((g,i)=>`<button class="gamerow" data-g="${i}"><b class="res">${g.res}</b><span class="grow"><b>${esc(g.white)} — ${esc(g.black)}</b><small>${esc(g.reason)} · ходов: ${g.n}</small></span><span class="go">Разбор</span></button>`).join(''):'<div class="card"><p class="note">Здесь появятся сыгранные партии.</p></div>';
   }
@@ -177,13 +179,62 @@ const Hub={
   el.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{this.ptab=b.dataset.tab;this.profile();$('#v-profile').scrollTop=0});
   el.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>Ctl.go(b.dataset.go));
   el.querySelectorAll('[data-item]').forEach(b=>b.onclick=()=>this.item(b.dataset.item));
+  el.querySelectorAll('[data-set]').forEach(b=>b.onclick=()=>this.set(b.dataset.set));
+  el.querySelectorAll('[data-stab]').forEach(b=>b.onclick=()=>{this.stab=b.dataset.stab;this.profile();$('#v-profile').scrollTop=0});
   el.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{try{const g=store.get('archive',[])[+b.dataset.g],l=Line.fromPgn(g.pgn);Ctl.go('analysis');Analysis.open(l,g.color,g.id?{id:g.id,color:g.color}:null);Analysis.review()}catch(e){toast('Не удалось открыть партию')}});
  },
+ /* ---- лавка ---- */
+ used(it){return it.g==='b'?cfg.theme===it.key:it.g!=='f'&&Meta.data.equip[it.g]===it.key},
+ price(n){return `<span class="price">${Art.ico('coin')}${n}</span>`},
+ /* картинка товара; для вещей Филина — примерка поверх уже надетого */
+ preview(it,large){
+  if(it.g==='b'){const b=Skins.boardLook(it.key);return b.tex?`<span class="swatch tex" style='background-image:${Skins.texture(b.tex)}'></span>`:`<span class="swatch" style="--l:${b.l};--d:${b.d}"></span>`}
+  if(it.g==='p')return `<span class="sets">${(large?[6,5,2,1,14,13,10,9]:[5,10]).map(p=>`<i style='background-image:${pieceUrl(p,it.key)}'></i>`).join('')}</span>`;
+  if(it.g==='f')return Art.ico('shield','big');
+  return `<span class="coachface">${Art.owl('calm',Object.assign({},Meta.data.equip,{[it.g]:it.key}))}</span>`;
+ },
+ tile(it){
+  const own=Meta.data.own.includes(it.id),used=this.used(it);
+  return `<button class="item ${used?'used':''}" data-item="${it.id}">${this.preview(it)}<b>${it.n}</b><small>${used?'Выбрано ✓':own?'Выбрать':this.price(it.price)}${it.g==='f'?` · есть ${Meta.data.day.freeze}/2`:''}</small></button>`;
+ },
+ /* доска темы с расставленными фигурами */
+ scene(k){
+  const rows=[[13,14],[9,9],[1,1],[2,5]];
+  return `<span class="scene" style='background-image:${Skins.texture(k)}'>${rows.flatMap((r,y)=>[0,1,2,3].map(x=>`<i style='${y===0?`background-image:${pieceUrl([12,10,13,14][x],'t_'+k)}`:y===3?`background-image:${pieceUrl([4,2,5,6][x],'t_'+k)}`:''}'></i>`)).join('')}</span>`;
+ },
+ shop(){
+  const m=Meta.data,t=this.stab,list=g=>Meta.SHOP.filter(x=>x.g===g);
+  let body='';
+  if(t==='sets')body=`<p class="note">Комплект — доска и фигуры вместе за ${Skins.SET_PRICE} вместо ${Skins.THEME_PRICE*2}.</p>`+Object.entries(Skins.THEMES).map(([k,th])=>{
+   const s=Meta.setInfo(k),half=g=>{const it=Meta.SHOP.find(x=>x.id===g+':t_'+k),own=m.own.includes(it.id),used=this.used(it);return `<button class="${used?'on':''}" data-item="${it.id}"><small>${g==='b'?'Доска':'Фигуры'}</small>${used?'Выбрано':own?'Выбрать':this.price(it.price)}</button>`};
+   const both=!s.missing.length,worn=both&&cfg.theme==='t_'+k&&m.equip.p==='t_'+k;
+   return `<div class="theme">${this.scene(k)}<span class="grow"><b>${th.n}</b><small>${th.d}</small><span class="halves">${half('b')}${half('p')}</span></span><button class="setbtn ${both?'':'primary'} ${worn?'on':''}" data-set="${k}">${worn?'Комплект выбран ✓':both?'Надеть комплект':`Комплект ${this.price(s.price)}${s.missing.length===2?`<s>${Skins.THEME_PRICE*2}</s>`:''}`}</button></div>`}).join('');
+  else if(t==='b'||t==='p')body=`<h2>Расцветки · ${list(t).filter(x=>!x.theme).length}</h2><div class="shop">${list(t).filter(x=>!x.theme).map(x=>this.tile(x)).join('')}</div><h2>Темы · 8</h2><div class="shop">${list(t).filter(x=>x.theme).map(x=>this.tile(x)).join('')}</div>`;
+  else if(t==='owl')body=`<div class="fitting"><span class="coachface">${owl('happy')}</span><p class="note">По одной вещи из каждого раздела. Нажми надетую, чтобы снять.</p></div>`+[['h','Головной убор и лицо'],['n','На шею'],['c','Одежда']].map(([g,n])=>`<h2>${n}</h2><div class="shop">${list(g).map(x=>this.tile(x)).join('')}</div>`).join('');
+  else body=`<h2>Для серии</h2><div class="shop">${list('f').map(x=>this.tile(x)).join('')}</div>`;
+  return `<div class="seg sub">${[['sets','Комплекты'],['b','Доски'],['p','Фигуры'],['owl','Филин'],['other','Ещё']].map(([k,n])=>`<button data-stab="${k}" class="${t===k?'on':''}">${n}</button>`).join('')}</div>${body}<p class="note">Монеты зарабатываются игрой и квестами. Настоящих денег лавка не берёт.</p>`;
+ },
+ /* перерисовать лавку, не теряя место прокрутки */
+ refresh(){const v=$('#v-profile'),y=v.scrollTop;this.equip();this.themes();this.profile();v.scrollTop=y},
+ wear(it){
+  if(it.g==='b'){cfg.theme=it.key;store.set('cfg',cfg);Meta.equip('b',it.key)}
+  else Meta.equip(it.g,'hnc'.includes(it.g)&&this.used(it)?'':it.key);
+ },
+ confirm(title,picture,price,buy){
+  const lack=price-Meta.data.coins;
+  this.party(`${picture}<h2>${esc(title)}</h2><p>${this.price(price)} · у тебя ${Meta.data.coins}</p>${lack>0?`<p class="note">Не хватает ${lack}. Выполни квесты или сыграй партию.</p>`:''}`,
+   lack>0?[['Понятно',null,1]]:[['Купить',()=>{const err=buy();if(err)return toast(err);sound('good');speak([Voice.s('m_buy')]);this.refresh()},1],['Не сейчас']]);
+ },
  item(id){
-  const it=Meta.SHOP.find(x=>x.id===id),own=Meta.data.own.includes(id);
-  const use=()=>{if(it.g==='b'){cfg.theme=it.key;store.set('cfg',cfg)}else Meta.equip(it.g,it.key);this.equip();this.themes();this.profile()};
-  if(own)return use();
-  modal(it.n,`Купить за ${it.price} монет?`,[['Купить',()=>{const err=Meta.buy(id);if(err)return toast(err);sound('good');speak([Voice.s('m_buy')]);if(it.g==='f')this.profile();else use()},1],['Не сейчас']]);
+  const it=Meta.SHOP.find(x=>x.id===id);
+  if(it.g!=='f'&&Meta.data.own.includes(id)){this.wear(it);return this.refresh()}
+  const part=it.theme?(it.g==='b'?'Доска: ':'Фигуры: '):'';
+  this.confirm(part+it.n,`<div class="tryon">${this.preview(it,true)}</div>`,it.price,()=>{const err=Meta.buy(id);if(!err&&it.g!=='f')this.wear(it);return err});
+ },
+ set(k){
+  const s=Meta.setInfo(k),on=()=>s.parts.forEach(id=>this.wear(Meta.SHOP.find(x=>x.id===id)));
+  if(!s.missing.length){on();return this.refresh()}
+  this.confirm('Комплект: '+Skins.THEMES[k].n,`<div class="tryon">${this.scene(k)}</div>`,s.price,()=>{const err=Meta.buySet(k);if(!err)on();return err});
  }
 };
 init();

@@ -3,14 +3,55 @@ const Art=(()=>{
  /* перо-«язычок»: из точки (x,y) под углом a */
  const feather=(x,y,len,w,a,fill)=>`<path transform="translate(${x} ${y}) rotate(${a})" d="M${-w} 0C${-w} ${len*.55} ${-w*.35} ${len*.86} 0 ${len}C${w*.35} ${len*.86} ${w} ${len*.55} ${w} 0Z" fill="${fill}"/>`;
  const row=(list,len,w,fill)=>list.map(([x,y,a])=>feather(x,y,len,w,a,fill)).join('');
- const OUTFITS={
-  scarf:{n:'Бордовый шарф',a:'#9c3b34',b:'#7a2a27',c:'#e8c069'},
-  forest:{n:'Лесной шарф',a:'#2f6b52',b:'#22503d',c:'#e6dcc0'},
-  night:{n:'Ночной шарф',a:'#34477e',b:'#25345f',c:'#f0c64f'},
-  royal:{n:'Мантия чемпиона',a:'#6a3a86',b:'#4c2863',c:'#ffd45c'}
+ /* ---------- гардероб: головной убор (h), на шею (n), одежда (c) ---------- */
+ const K='stroke="#2a170d" stroke-width="2.2" stroke-linejoin="round"';
+ const p=(d,fill,extra=K)=>`<path d="${d}" fill="${fill}" ${extra}/>`;
+ const l=(d,c,w=2.2)=>`<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
+ const o=(x,y,r,fill,extra='')=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${fill}" ${extra}/>`;
+ const scarf=(a,b,c)=>p('M37 114C52 126 66 130 80 130C94 130 108 126 123 114L127 126C113 139 97 144 80 144C63 144 47 139 33 126Z',a)+p('M100 137L113 134L119 165L111 162L105 168Z',b)+`<path d="M40 123C54 133 67 137 80 137C93 137 106 133 120 123" fill="none" stroke="${c}" stroke-width="2.2" stroke-dasharray="1 6" stroke-linecap="round"/>`+o(105,136,6,c,K);
+ /* силуэт одежды поверх груди */
+ const torso=fill=>p('M31 112C46 127 62 133 80 133C98 133 114 127 129 112C140 128 137 148 120 159C100 171 60 171 40 159C23 148 20 128 31 112Z',fill);
+ const WEAR={
+  h:{
+   monocle:{n:'Монокль',price:150,svg:o(103,78,19,'#bfe6ff','fill-opacity=".16" stroke="#e8b93e" stroke-width="3.6"')+l('M92 68q5-6 12-6','#fff',2.4)+l('M118 90C130 104 126 118 118 128','#e8b93e',1.8)},
+   glasses:{n:'Очки учёного',price:150,svg:o(57,78,19,'#bfe6ff','fill-opacity=".12" stroke="#3a2a20" stroke-width="3.4"')+o(103,78,19,'#bfe6ff','fill-opacity=".12" stroke="#3a2a20" stroke-width="3.4"')+l('M75 74q5-5 10 0M38 76L24 68M122 76l14-8','#3a2a20',3.4)},
+   shades:{n:'Тёмные очки',price:250,svg:p('M35 69H76L74 82Q70 94 56 94Q40 93 37 80ZM84 69H125L123 80Q120 93 104 94Q90 94 86 82Z','#15171c')+l('M76 72q4-4 8 0M35 71L23 65M125 71l12-6','#15171c',3.4)+l('M44 75l10 12M94 75l10 12','#6f7a8c',3)},
+   cap:{n:'Кепка',price:150,svg:p('M42 42C42 14 62 6 80 6C98 6 118 14 118 42C95 34 65 34 42 42Z','#d1493c')+p('M45 40C65 30 105 31 132 41C140 48 126 53 112 47C92 38 66 38 45 40Z','#a8342b')+o(80,8,4,'#f4eee3',K)+l('M80 12v23','#a8342b')},
+   tophat:{n:'Цилиндр',price:350,svg:p('M56 36L52-12Q80-22 108-12L104 36Z','#23242b')+p('M55 24Q80 18 105 24L104 34Q80 28 56 34Z','#9c3b34')+'<ellipse cx="80" cy="36" rx="43" ry="8" fill="#23242b" '+K+'/>'+l('M61-8L63 18','#555a68',3)},
+   wizard:{n:'Колпак звездочёта',price:450,svg:p('M48 38Q66 10 74-14Q80-24 104-10Q90-8 92 0Q100 22 112 38Q80 28 48 38Z','#45409c')+'<path d="M68 14l2 5 5 1-4 3 1 6-4-3-5 3 2-6-4-3 5-1ZM88 22l1.5 3.5 3.5.5-3 2 1 4-3-2-3 2 1-4-3-2 4-.5ZM82-4l1 3 3 .5-2.5 2 .8 3-2.3-1.7-2.5 1.7 1-3-2.5-2 3-.5Z" fill="#ffd84d"/>'+'<ellipse cx="80" cy="37" rx="42" ry="7" fill="#34307d" '+K+'/>'},
+   crown:{n:'Корона',price:900,svg:p('M50 36L46 4L63 18L80-8L97 18L114 4L110 36Q80 28 50 36Z','#f6cd5a')+l('M52 29Q80 22 108 29','#a86f14',3)+o(80,-8,4.5,'#e0453c',K)+o(46,4,4,'#4a8fd0',K)+o(114,4,4,'#4a8fd0',K)+o(80,17,4.5,'#14b8b0',K)},
+   pirate:{n:'Треуголка пирата',price:400,svg:p('M28 36Q34 14 52 16Q60-10 80-10Q100-10 108 16Q126 14 132 36Q108 26 80 28Q52 26 28 36Z','#2b2320')+l('M32 33Q56 22 80 24Q104 22 128 33','#e8b93e',2.4)+o(80,7,7,'#f6f0dc')+'<rect x="76" y="11" width="8" height="6" fill="#f6f0dc"/>'+o(77,6,1.8,'#2b2320')+o(83,6,1.8,'#2b2320')+l('M68 15l24 8M92 15l-24 8','#f6f0dc',2.4)},
+   santa:{n:'Новогодний колпак',price:300,svg:p('M48 36C52 6 72-12 98-8C122-4 132 14 134 34C122 20 112 16 106 20C110 26 112 30 112 36Z','#cf3630')+o(135,36,8,'#fff',K)+p('M44 34Q80 22 116 34L114 45Q80 34 46 45Z','#fdfbf6')},
+   cowboy:{n:'Ковбойская шляпа',price:350,svg:p('M54 30Q50-6 66-4Q74 6 80 4Q86 6 94-4Q110-6 106 30Z','#9a6a3c')+p('M20 26Q40 46 80 36Q120 46 140 26Q132 50 80 46Q28 50 20 26Z','#7d5230')+l('M55 28Q80 21 105 28','#3d2414',4)},
+   headphones:{n:'Наушники',price:250,svg:l('M26 74C14 10 146 10 134 74','#33363d',8)+l('M32 56C32 20 128 20 128 56','#6c7280',2)+'<rect x="13" y="60" width="20" height="34" rx="9" fill="#d1493c" '+K+'/><rect x="127" y="60" width="20" height="34" rx="9" fill="#d1493c" '+K+'/>'},
+   flower:{n:'Цветок за ухом',price:150,svg:[0,72,144,216,288].map(a=>`<ellipse transform="translate(120 36) rotate(${a})" cy="-10" rx="7" ry="10" fill="#ff8fb4" stroke="#8a2f55" stroke-width="1.8"/>`).join('')+o(120,36,6,'#ffd84d',K)},
+   grad:{n:'Шапочка магистра',price:500,svg:p('M56 20H104V38Q80 30 56 38Z','#22262f')+p('M30 14L80-6L130 14L80 32Z','#2f3441')+l('M80 12Q112 10 118 22V40','#f6cd5a',2.6)+p('M114 38H122L125 52H111Z','#f6cd5a')+o(80,12,3.5,'#f6cd5a')}
+  },
+  n:{
+   scarf:{n:'Бордовый шарф',price:0,svg:scarf('#9c3b34','#7a2a27','#e8c069')},
+   forest:{n:'Зелёный шарф',price:150,svg:scarf('#2f7d52','#215c3c','#e6dcc0')},
+   night:{n:'Синий шарф',price:150,svg:scarf('#34518f','#25396a','#f0c64f')},
+   sun:{n:'Жёлтый шарф',price:200,svg:scarf('#e2a522','#b57d10','#fff3cf')},
+   bowtie:{n:'Бабочка',price:200,svg:p('M80 133L60 123Q55 134 60 145ZM80 133L100 123Q105 134 100 145Z','#c93a32')+'<rect x="74" y="127" width="12" height="13" rx="4" fill="#9a2721" '+K+'/>'},
+   tie:{n:'Галстук',price:200,svg:p('M70 127H90L85 137L92 158L80 168L68 158L75 137Z','#2f5fa8')+l('M74 146l12-6M72 155l17-9','#a9c6f0',3)},
+   medal:{n:'Медаль клуба',price:350,svg:l('M52 120L78 148M108 120L82 148','#c93a32',7)+o(80,152,13,'#f6cd5a',K)+'<path d="M80 144l2.4 5.2 5.6.6-4.2 3.8 1.2 5.6-5-2.9-5 2.9 1.2-5.6-4.2-3.8 5.6-.6Z" fill="#a86f14"/>'},
+   chain:{n:'Золотая цепь',price:500,svg:'<path d="M43 118Q48 150 80 152Q112 150 117 118" fill="none" stroke="#a86f14" stroke-width="8" stroke-linecap="round" stroke-dasharray="3 7"/><path d="M43 118Q48 150 80 152Q112 150 117 118" fill="none" stroke="#ffd84d" stroke-width="4" stroke-linecap="round" stroke-dasharray="3 7"/>'+o(80,154,10,'#ffd84d',K)+'<path d="M75 158H85L84 155L86 150L82 152L80 148L78 152L74 150L76 155Z" fill="#8a5a10"/>'},
+   bandana:{n:'Бандана',price:250,svg:p('M38 116Q80 134 122 116L82 158Q80 160 78 158Z','#d1493c')+o(66,131,2.4,'#fff')+o(80,138,2.4,'#fff')+o(94,131,2.4,'#fff')+o(80,149,2.4,'#fff')},
+   pearls:{n:'Жемчужное ожерелье',price:400,svg:[[44,121],[51,128],[60,133],[70,136],[80,137],[90,136],[100,133],[109,128],[116,121]].map(([x,y])=>o(x,y,5.2,'#f7f2ea','stroke="#8d7f6c" stroke-width="1.4"')+o(x-1.6,y-1.6,1.4,'#fff')).join('')}
+  },
+  c:{
+   tux:{n:'Смокинг',price:600,svg:torso('#1d1f26')+p('M60 128L80 168L100 128Q80 137 60 128Z','#fdfbf6')+p('M60 128L80 164L66 163L52 140L62 142ZM100 128L80 164L94 163L108 140L98 142Z','#33363f')+o(80,146,2.2,'#1d1f26')+o(80,155,2.2,'#1d1f26')+p('M108 143l9-3 1 8-8 2Z','#fdfbf6')},
+   mantle:{n:'Мантия чемпиона',price:900,svg:torso('#6a3a86')+p('M31 112C46 127 62 133 80 133C98 133 114 127 129 112L134 124C118 141 100 147 80 147C60 147 42 141 26 124Z','#fdfbf6')+[40,56,72,88,104,120].map((x,i)=>p(`M${x} ${[128,137,140,140,137,128][i]}l2 6-4 0Z`,'#22222a','')).join('')+l('M80 148V167','#ffd45c',4)},
+   hoodie:{n:'Худи',price:300,svg:torso('#5b6f8f')+p('M34 114Q50 136 80 138Q110 136 126 114Q122 134 106 143Q80 154 54 143Q38 134 34 114Z','#4a5b78')+l('M72 142v16M88 142v16','#e8edf5',2.4)+p('M58 154Q80 148 102 154L106 164Q80 171 54 164Z','#4a5b78')},
+   sweater:{n:'Свитер с оленями',price:350,svg:torso('#b83a34')+l('M30 140Q80 158 130 140','#fdfbf6',10)+l('M36 141l6 6 6-4 6 7 6-5 6 7 7-5 7 6 7-5 6 6 6-6 6 5 6-6 6 4 6-6','#2f7d52',3)+o(55,159,2.2,'#fdfbf6')+o(80,163,2.2,'#fdfbf6')+o(105,159,2.2,'#fdfbf6')},
+   hawaii:{n:'Гавайская рубашка',price:350,svg:torso('#17979a')+[[45,139],[63,153],[103,151],[119,137],[86,163]].map(([x,y])=>[0,90,180,270].map(a=>`<circle transform="translate(${x} ${y}) rotate(${a})" cy="-4.5" r="3.6" fill="#ffb43d"/>`).join('')+o(x,y,2.6,'#e0453c')).join('')+p('M62 128L80 146L68 150L56 131ZM98 128L80 146L92 150L104 131Z','#2fc0bd')+l('M80 146v21','#0f6b6e')},
+   labcoat:{n:'Халат профессора',price:400,svg:torso('#f2f4f6')+p('M62 128L80 150L98 128Q80 137 62 128Z','#7aa9d6')+l('M80 150v18','#8b97a3')+l('M62 128L72 152L80 150L88 152L98 128','#8b97a3')+o(86,158,2.2,'#8b97a3')+'<path d="M104 146h15v12h-15Z" fill="none" stroke="#8b97a3" stroke-width="2"/>'+l('M109 146v-7M114 146v-5','#d1493c',2.6)},
+   armor:{n:'Рыцарские латы',price:700,svg:torso('#9aa7b4')+l('M80 134V168M42 134Q56 156 80 156Q104 156 118 134','#5d6a78',3)+l('M52 142Q58 150 68 153M108 142Q102 150 92 153','#e4ebf1',3)+p('M70 139H90V151Q88 159 80 162Q72 159 70 151Z','#c93a32')+l('M80 143v14M74 149h12','#f6cd5a',3)+o(38,133,3,'#e4ebf1',K)+o(122,133,3,'#e4ebf1',K)},
+   astro:{n:'Скафандр',price:800,svg:torso('#e9edf2')+p('M31 112C46 127 62 133 80 133C98 133 114 127 129 112L132 120C116 137 99 143 80 143C61 143 44 137 28 120Z','#8d99a8')+'<rect x="64" y="147" width="32" height="17" rx="4" fill="#33415c" '+K+'/>'+o(72,155,3.4,'#e0453c')+o(82,155,3.4,'#f6cd5a')+o(90,155,2.6,'#3fa36b')+l('M44 146q8 12 20 12M116 146q-8 12-20 12','#e8832b',4)}
+  }
  };
- function owl(mood='calm',outfit='scarf'){
-  const o=OUTFITS[outfit]||OUTFITS.scarf;
+ function owl(mood='calm',wear={n:'scarf'}){
+  const put=g=>{const v=WEAR[g][wear[g]];return v?v.svg:''};
   const happy=mood==='happy',shock=mood==='shock',think=mood==='think',sad=mood==='sad';
   /* глаз: янтарная радужка, зрачок, блик, веко по настроению */
   const eye=(cx,side)=>{
@@ -28,7 +69,7 @@ const Art=(()=>{
   const beak=shock||happy
    ?`<path d="M72 106Q80 120 88 106Q80 111 72 106Z" fill="#7b2f26"/><path d="M73 108Q80 125 87 108Q80 116 73 108Z" fill="#6d5237"/><path d="M80 82C88 87 91 96 87 104C84 108 82 109 80 113C78 109 76 108 73 104C69 96 72 87 80 82Z" fill="url(#owB)" stroke="#2a170d" stroke-width="1.8"/>`
    :`<path d="M80 83C89 89 91 99 86 106C83 110 82 112 80 118C78 112 77 110 74 106C69 99 71 89 80 83Z" fill="url(#owB)" stroke="#2a170d" stroke-width="1.8"/><path d="M75.5 105Q80 108 84.5 105" fill="none" stroke="#2a170d" stroke-width="1.3"/>`;
-  return `<svg class="owl m-${mood}" viewBox="0 0 160 180" aria-hidden="true"><defs>
+  return `<svg class="owl m-${mood}" viewBox="-4 -22 168 202" aria-hidden="true"><defs>
 <linearGradient id="owBody" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a8713f"/><stop offset="1" stop-color="#5a3720"/></linearGradient>
 <radialGradient id="owI" cx=".5" cy=".62" r=".65"><stop offset="0" stop-color="#ffd357"/><stop offset=".6" stop-color="#f59a1d"/><stop offset="1" stop-color="#b9560c"/></radialGradient>
 <linearGradient id="owB" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8d7759"/><stop offset=".5" stop-color="#57452f"/><stop offset="1" stop-color="#2f2418"/></linearGradient></defs>
@@ -46,11 +87,9 @@ const Art=(()=>{
 <path d="M80 38C76 46 75 53 77 60L80 57L83 60C85 53 84 46 80 38Z" fill="#e8cfa4"/>
 <g stroke="#4a2c17" stroke-width="2" fill="none" stroke-linecap="round" opacity=".7"><path d="M66 41l3 8M94 41l-3 8M56 44l4 6M104 44l-4 6"/></g>
 ${eye(57,-1)}${eye(103,1)}${brow(-1)}${brow(1)}${beak}
-<path d="M37 114C52 126 66 130 80 130C94 130 108 126 123 114L127 126C113 139 97 144 80 144C63 144 47 139 33 126Z" fill="${o.a}" stroke="#2a170d" stroke-width="2.2" stroke-linejoin="round"/>
-<path d="M100 137L113 134L119 165L111 162L105 168Z" fill="${o.b}" stroke="#2a170d" stroke-width="2.2" stroke-linejoin="round"/>
-<path d="M40 123C54 133 67 137 80 137C93 137 106 133 120 123" fill="none" stroke="${o.c}" stroke-width="2.2" stroke-dasharray="1 6" stroke-linecap="round"/>
-<circle cx="105" cy="136" r="7" fill="${o.c}" stroke="#2a170d" stroke-width="1.8"/><path d="M105 131.6l1.3 2.9 3.1.3-2.3 2.1.7 3.1-2.8-1.6-2.8 1.6.7-3.1-2.3-2.1 3.1-.3Z" fill="${o.b}"/>
+${put('c')}${put('n')}
 <g fill="#e0a33c" stroke="#2a170d" stroke-width="1.6" stroke-linejoin="round"><path d="M55 163q1-7 8-6q4-5 9 0q7 0 6 7l-5 7-3-6-3 7-3-7-5 6Z"/><path d="M82 163q1-7 8-6q4-5 9 0q7 0 6 7l-5 7-3-6-3 7-3-7-5 6Z"/></g>
+${put('h')}
 </svg>`;
  }
  /* маленькие значки интерфейса: заливные, в одном стиле */
@@ -72,5 +111,5 @@ ${eye(57,-1)}${eye(103,1)}${brow(-1)}${brow(1)}${beak}
   sword:'<path fill="#cfd6dd" d="M38 4H44V10L22 32L16 26Z"/><path fill="none" stroke="#a86f14" stroke-width="5" stroke-linecap="round" d="M11 25L23 37M15 33L7 41"/>'
  };
  const ico=(n,c='')=>`<svg class="i ${c}" viewBox="0 0 48 48" aria-hidden="true">${ICO[n]||ICO.star}</svg>`;
- return{owl,ico,OUTFITS};
+ return{owl,ico,WEAR};
 })();

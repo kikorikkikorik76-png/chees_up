@@ -7,10 +7,17 @@ const Meta=(()=>{
  const hash=s=>{let h=2166136261;for(const c of s)h=Math.imul(h^c.charCodeAt(0),16777619);return h>>>0};
 
  const blank=()=>({v:1,ts:0,xp:0,coins:0,day:{last:'',streak:0,best:0,freeze:1,total:0},win:{cur:0,best:0},reward:{last:'',step:0},
-  daily:{key:'',ids:[],p:{},got:{}},weekly:{key:'',ids:[],p:{},got:{},bonus:false},ach:{},c:{},own:['b:club','b:blue','b:green','b:wood','b:violet','b:gray','o:scarf','p:classic'],
-  equip:{o:'scarf',p:'classic'},stars:{},hist:[],rush:0,path:0,dp:'',brills:[]});
+  daily:{key:'',ids:[],p:{},got:{}},weekly:{key:'',ids:[],p:{},got:{},bonus:false},ach:{},c:{},own:['b:club','b:blue','b:green','b:wood','b:violet','b:gray','n:scarf','p:classic'],
+  equip:{b:'',p:'classic',h:'',n:'scarf',c:''},stars:{},hist:[],rush:0,path:0,dp:'',brills:[]});
  let m=blank(),hooks={save(){},news(){},ready(){}};
- const merge=x=>{const b=blank();if(!x||x.v!==1)return b;for(const k in b)if(x[k]!==undefined)b[k]=b[k]&&typeof b[k]==='object'&&!Array.isArray(b[k])?Object.assign(b[k],x[k]):x[k];return b};
+ const merge=x=>{const b=blank();if(!x||x.v!==1)return b;for(const k in b)if(x[k]!==undefined)b[k]=b[k]&&typeof b[k]==='object'&&!Array.isArray(b[k])?Object.assign(b[k],x[k]):x[k];return wardrobe(b)};
+ /* покупки из прошлой версии: наряды стали отдельными вещами */
+ function wardrobe(b){
+  const moved={'o:scarf':'n:scarf','o:forest':'n:forest','o:night':'n:night','o:royal':'c:mantle'};
+  b.own=[...new Set(b.own.map(i=>moved[i]||i).concat(blank().own))];
+  const o=b.equip.o;if(o){const[g,k]=(moved['o:'+o]||'n:scarf').split(':');b.equip[g]=k;if(g!=='n')b.equip.n='';delete b.equip.o}
+  return b;
+ }
 
  /* ---------- квесты ---------- */
  /* ev — счётчик, n — цель, max — берётся лучший результат, а не сумма */
@@ -139,9 +146,10 @@ const Meta=(()=>{
 
  /* ---------- лавка ---------- */
  const SHOP=[
-  ...[['club','Орех',0],['blue','Синяя',0],['green','Зелёная',0],['wood','Дерево',0],['violet','Фиолетовая',0],['gray','Серая',0],['ocean','Океан',300],['candy','Карамель',350],['night','Полночь',500],['gold','Золотой зал',800]].map(([id,n,price])=>({id:'b:'+id,g:'b',key:id,n,price})),
-  ...[['scarf',0],['forest',200],['night',350],['royal',900]].map(([k,price])=>({id:'o:'+k,g:'o',key:k,n:Art.OUTFITS[k].n,price})),
-  {id:'p:classic',g:'p',key:'classic',n:'Классика',price:0},{id:'p:amber',g:'p',key:'amber',n:'Янтарь',price:450},{id:'p:ruby',g:'p',key:'ruby',n:'Рубин и лёд',price:600},
+  ...Skins.BOARDS.map(([k,n,price])=>({id:'b:'+k,g:'b',key:k,n,price})),
+  ...Skins.PIECES.map(([k,n,price])=>({id:'p:'+k,g:'p',key:k,n,price})),
+  ...Object.entries(Skins.THEMES).flatMap(([k,t])=>['b','p'].map(g=>({id:g+':t_'+k,g,key:'t_'+k,n:t.n,price:Skins.THEME_PRICE,theme:k}))),
+  ...['h','n','c'].flatMap(g=>Object.entries(Art.WEAR[g]).map(([k,v])=>({id:g+':'+k,g,key:k,n:v.n,price:v.price}))),
   {id:'freeze',g:'f',key:'freeze',n:'Заморозка серии',price:200}];
  function buy(id){
   const it=SHOP.find(x=>x.id===id);if(!it)return 'нет такого';
@@ -150,10 +158,21 @@ const Meta=(()=>{
   if(m.coins<it.price)return `Не хватает монет: ${it.price-m.coins}`;
   m.coins-=it.price;if(it.g==='f')m.day.freeze++;else m.own.push(id);commit();return null;
  }
- function equip(g,k){if(!m.own.includes(g+':'+k))return false;if(g!=='b'){m.equip[g]=k;commit()}return true}
+ /* комплект темы: скидка, а если одна половина уже куплена — доплата только до цены комплекта */
+ function setInfo(theme){
+  const parts=['b:t_'+theme,'p:t_'+theme],missing=parts.filter(i=>!m.own.includes(i));
+  return{parts,missing,price:missing.length===2?Skins.SET_PRICE:missing.length?Skins.SET_PRICE-Skins.THEME_PRICE:0};
+ }
+ function buySet(theme){
+  const s=setInfo(theme);if(!s.missing.length)return null;
+  if(m.coins<s.price)return `Не хватает монет: ${s.price-m.coins}`;
+  m.coins-=s.price;m.own.push(...s.missing);commit();return null;
+ }
+ /* пустой ключ снимает вещь с Филина */
+ function equip(g,k){if(k&&!m.own.includes(g+':'+k))return false;m.equip[g]=k;commit();return true}
 
  return{init(saved,h){hooks=Object.assign(hooks,h);m=merge(saved);roll()},get data(){return m},load(x){m=merge(x);roll()},reset(){m=blank();roll();m.ts=Date.now();hooks.save(m)},
-  key,quests,claim,claimable,level,achievements,dayState,rewardView,claimReward,event,SHOP,buy,equip,starsTotal,hash,
+  key,quests,claim,claimable,level,achievements,dayState,rewardView,claimReward,event,SHOP,buy,buySet,setInfo,equip,starsTotal,hash,
   msLeft(kind){const n=new Date(),e=new Date(n);e.setHours(24,0,0,0);if(kind==='weekly')e.setDate(e.getDate()+(7-(n.getDay()||7)));return e-n}};
 })();
 if(typeof module!=='undefined')module.exports=Meta;
