@@ -14,11 +14,11 @@ const Hub={
  init(){
   Voice.inTelegram=()=>TG.on;
   Voice.onMissing=()=>toast('Озвучка ещё не записана — нужен запуск «Озвучить тренера» на GitHub');
-  Meta.init(store.get('meta',null),{save:m=>{store.set('meta',m);this.push()},news:n=>this.news(n)});
+  Meta.init(store.get('meta',null),{save:m=>{store.set('meta',m);this.push();Online.later()},news:n=>this.news(n)});
   this.equip();this.themes();
   const row=$('#botRow');BOTS.forEach((b,i)=>{const x=document.createElement('button');x.type='button';x.style.setProperty('--c',b.c);x.onclick=e=>{e.preventDefault();$('#level').value=i+1;this.bot()};row.appendChild(x)});
   setTimeout(()=>{this.bot();this.pull()});
-  setInterval(()=>this.badge(),30000);
+  setInterval(()=>this.badge(),30000);setTimeout(()=>Online.start());
   document.addEventListener('visibilitychange',()=>{if(!document.hidden&&['home','quests'].includes(Ctl.view))Ctl.go(Ctl.view)});
  },
  equip(){
@@ -86,14 +86,14 @@ const Hub={
  gameOver(over,reward){
   this.hold=false;
   if(Ctl.view!=='play')return this.flush();
-  const bot=Play.opt.mode==='bot',res=!bot||over.winner==='d'?'draw':over.winner===Play.opt.color?'win':'loss';
-  const id=bot?`g_${res}_${Play.id.charCodeAt(Play.id.length-1)%(res==='draw'?2:3)}`:'g_draw_1';
-  const stars=Meta.data.stars[Play.opt.level]||0;
-  const gain=reward?`<div class="gains"><span>${Art.ico('star')}+${reward.xp} опыта</span><span>${Art.ico('coin')}+${reward.coins}</span>${reward.row>1&&res==='win'?`<span>${Art.ico('bolt')}серия ${reward.row}</span>`:''}</div>${res==='win'?`<div class="stars big">${'★'.repeat(stars)}<i>${'★'.repeat(3-stars)}</i></div>`:''}`
-   :bot?'<p class="note">Партия слишком короткая или начата не с начальной позиции — без наград.</p>':'';
-  this.party(`<div class="coachface">${owl(res==='win'?'happy':res==='loss'?'sad':'calm')}</div><h2>${esc(over.title)}</h2><p>${esc(over.reason)} · ${over.res}</p>${bot?`<p class="quote">${Voice.P[id][0]}</p>`:''}${gain}`,
-   [['Разбор партии',()=>Play.review(),1],['Реванш',()=>Play.rematch()],['Закрыть']],res==='win'&&!cfg.lite);
-  if(bot)speak([Voice.s(id)]);
+  const net=Play.opt.mode==='online',bot=Play.opt.mode!=='local',res=over.aborted||!bot||over.winner==='d'?'draw':over.winner===Play.opt.color?'win':'loss';
+  const id=bot&&!over.aborted?`g_${res}_${Play.id.charCodeAt(Play.id.length-1)%(res==='draw'?2:3)}`:'g_draw_1';
+  const stars=net?0:Meta.data.stars[Play.opt.level]||0;
+  const gain=reward?`<div class="gains"><span>${Art.ico('star')}+${reward.xp} опыта</span><span>${Art.ico('coin')}+${reward.coins}</span>${reward.row>1&&res==='win'?`<span>${Art.ico('bolt')}серия ${reward.row}</span>`:''}</div>${res==='win'&&!net?`<div class="stars big">${'★'.repeat(stars)}<i>${'★'.repeat(3-stars)}</i></div>`:''}`
+   :bot&&!over.aborted?'<p class="note">Партия слишком короткая или начата не с начальной позиции — без наград.</p>':'';
+  this.party(`<div class="coachface">${owl(res==='win'?'happy':res==='loss'?'sad':'calm')}</div><h2>${esc(over.title)}</h2><p>${esc(over.reason)} · ${over.res}</p>${bot&&!over.aborted?`<p class="quote">${Voice.P[id][0]}</p>`:''}${gain}`,
+   [['Разбор партии',()=>Play.review(),1],['Реванш',()=>Play.rematch()],...(net?[['Профиль соперника',()=>Online.show(Play.opt.players[Play.human()?0:1].id)]]:[]),['Закрыть']],res==='win'&&!cfg.lite);
+  if(bot&&!over.aborted)speak([Voice.s(id)]);
  },
  badge(){const n=Meta.claimable(),e=$('#qBadge');if(e){e.textContent=n||'';e.style.display=n?'':'none'}},
  /* ---- выбор соперника ---- */
@@ -175,6 +175,7 @@ const Hub={
    const h=m.hist.map(x=>x[1]),lo=Math.min(...h)-20,hi=Math.max(...h)+20;
    const graph=h.length>1?`<svg class="rgraph" viewBox="0 0 100 40" preserveAspectRatio="none"><polyline points="${h.map((v,i)=>`${i/(h.length-1)*100},${38-(v-lo)/(hi-lo)*36}`).join(' ')}" fill="none" stroke="#d9a441" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>`:'<p class="note">График появится, когда порешаешь задачи в разные дни.</p>';
    body=`<div class="card hero"><div class="lvl" style="--p:${l.x/l.need*100}%"><b>${l.n}</b></div><span class="grow"><b>${esc(cfg.name)}</b><small>${l.title}</small><small>${l.x} / ${l.need} опыта до уровня ${l.n+1}</small></span><span class="coachface">${owl('happy')}</span></div>
+   ${Online.rankCard()}
    <div class="stats">${[['Победы',stats.w],['Ничьи',stats.d],['Поражения',stats.l],['Звёзды',Meta.starsTotal()+'/24'],['Задачи',stats.solved],['Блиц',m.rush],['!! ходы',m.c.brilliant||0],['Дней в клубе',m.day.total]].map(([a,b])=>`<div><b>${b}</b><small>${a}</small></div>`).join('')}</div>
    <div class="card"><div class="qtitle"><b>Рейтинг задач</b><small>${stats.rating}</small></div>${graph}</div>
    <div class="tools3"><button data-go="analysis">${icon('search')}<span>Анализ</span></button><button data-go="editor">${icon('edit')}<span>Редактор</span></button><button data-go="settings">${icon('gear')}<span>Настройки</span></button></div>`;

@@ -74,7 +74,7 @@ const AI=(()=>{
   j.res(run(m))},260)};
  function make(){
   if(broken)return null;
-  try{return new Worker('js/worker.js?v=6')}catch(e){broken=true;return null}
+  try{return new Worker('js/worker.js?v=7')}catch(e){broken=true;return null}
  }
  /* отдельный поток на каждый канал */
  function chan(){let w=null;const wait=new Map();
@@ -287,6 +287,7 @@ const Play={
  line:new Line(),opt:null,id:'',assisted:false,over:null,ply:0,clock:null,token:0,started:false,thinking:false,tick:0,
  options(){let c=$('#color').value;if(c==='r')c=Math.random()<.5?'w':'b';return{mode:$('#mode').value,level:+$('#level').value,color:c,tc:$('#tc').value}},
  start(opt,fen){
+  if((opt?opt.mode:$('#mode').value)==='online')return;Online.release();
   this.stop();this.opt=opt||this.options();store.set('last',{mode:$('#mode').value,level:$('#level').value,color:$('#color').value,tc:$('#tc').value});
   this.line=new Line(fen||START);this.over=null;this.id=Date.now().toString(36)+Math.random().toString(36).slice(2,5);this.assisted=false;this.ply=0;this.started=true;Board.pre=null;
   const[b,i]=this.opt.tc==='0'?[0,0]:this.opt.tc.split('+').map(Number);
@@ -301,23 +302,26 @@ const Play={
   if(!this.started||this.over||!this.live())return null;
   const t=this.line.g.turn;
   if(this.opt.mode==='local')return{color:t};
+  if(this.opt.mode==='online'&&!Online.ready)return null;
   return{color:this.human(),pre:t!==this.human()};
  },
  left(c){const k=this.clock;let v=k.t[c];if(k.since&&!this.over&&(this.line.g.turn>>3)===c)v-=Date.now()-k.since;return v},
  move(uci){
   if(this.over)return;const g=this.line.g,c=g.turn>>3;
-  if(this.clock&&this.clock.since&&this.left(c)<=0)return this.timeout(c);
+  const net=this.opt.mode==='online',ply=this.line.list.length;
+  if(!net&&this.clock&&this.clock.since&&this.left(c)<=0)return this.timeout(c);
   const mine=this.counts()&&g.turn===this.human();
-  const probe=mine?this.probe(uci):null;
+  const probe=mine&&!net?this.probe(uci):null;/* в сетевой партии движок молчит */
   const r=this.line.push(uci);if(!r)return;
   if(mine){Meta.event('move',{capture:!!r.m.c,check:g.inCheck(),castle:r.m.fl===4||r.m.fl===8,promo:!!r.m.pr});if(probe)this.brilliant(probe)}
   const k=this.clock;
   if(k){if(k.since){k.t[c]-=Date.now()-k.since;k.t[c]+=k.inc}if(this.line.list.length>=1)k.since=Date.now()}
   const follow=this.ply===this.line.list.length-1;if(follow)this.ply++;
+  if(net)Online.send({t:'move',gid:this.opt.gid,uci,ply});
   moveSound(g,r.m);this.checkEnd();if(Ctl.view==='play')this.show();this.save();this.think();
  },
- /* в квесты и награды идут только партии с ботом из начальной позиции */
- counts(){return !!this.opt&&this.opt.mode==='bot'&&this.line.fen===START},
+ /* в квесты и награды идут партии с ботом и по сети из начальной позиции */
+ counts(){return !!this.opt&&this.opt.mode!=='local'&&this.line.fen===START},
  /* дешёвая проверка «это похоже на жертву» до хода; дальше решает движок */
  probe(uci){
   const g=this.line.g,m=g.findUci(uci);if(!m||g.moves().length<2||!sacrificed(g,m))return null;
@@ -344,6 +348,7 @@ const Play={
     if(Ctl.view==='play')Board.render()},Math.max(0,450-(Date.now()-start)))})
  },
  checkEnd(){
+  if(this.opt.mode==='online')return;/* итог сетевой партии объявляет сервер */
   const g=this.line.g,s=g.status();if(!s)return;
   const w=g.turn?'w':'b';
   const map={mate:[w,'Мат'],stalemate:['d','Пат'],material:['d','Недостаточно материала'],fifty:['d','Правило 50 ходов'],repetition:['d','Троекратное повторение']};
@@ -353,34 +358,35 @@ const Play={
   const other=c?0:8;let can=false;for(let s=0;s<120;s++){const p=s&136?0:this.line.g.b[s];if(p&&(p&8)===other&&(p&7)!==6)can=true}
   this.clock.t[c]=0;this.finish(can?(c?'w':'b'):'d',can?'Время вышло':'Время вышло, но матовать нечем');
  },
- finish(winner,reason){
-  if(this.over)return;
+ finish(winner,reason,aborted){
+  if(this.over)return;const net=this.opt.mode==='online';
   if(this.clock&&this.clock.since){const c=this.line.g.turn>>3;this.clock.t[c]=Math.max(0,this.clock.t[c]-(Date.now()-this.clock.since));this.clock.since=null}
   this.stop();Board.pre=null;
   const res={w:'1-0',b:'0-1',d:'1/2-1/2'}[winner];
   const title=winner==='d'?'Ничья':(this.opt.mode==='bot'?(winner===this.opt.color?'Ты победил!':'Поражение'):'Победили '+(winner==='w'?'белые':'чёрные'));
-  this.over={winner,reason,res,title};
-  if(!this.line.list.length){this.show();return}
+  this.over=net?Online.result({over:{winner,reason,aborted}}):{winner,reason,res,title};
+  if(!this.line.list.length&&!net){this.show();return}
+  if(aborted){sound('end');if(Ctl.view==='play'){this.show();Hub.gameOver(this.over,null)}return}
   let reward=null;
-  if(this.opt.mode==='bot'){
+  if(this.opt.mode!=='local'){
    if(winner==='d')stats.d++;else if(winner===this.opt.color)stats.w++;else stats.l++;store.set('stats',stats);
    const plies=this.line.list.length,mate=reason==='Мат';
    if(this.counts()&&(plies>=10||mate)){
     const before={xp:Meta.data.xp,coins:Meta.data.coins};
-    Meta.event('game',{result:winner==='d'?'d':winner===this.opt.color?'w':'l',level:this.opt.level,color:this.opt.color,moves:Math.ceil(plies/2),mate,assisted:this.assisted});
+    Meta.event('game',{result:winner==='d'?'d':winner===this.opt.color?'w':'l',level:this.opt.level,color:this.opt.color,moves:Math.ceil(plies/2),mate,assisted:this.assisted,online:net});
     reward={xp:Meta.data.xp-before.xp,coins:Meta.data.coins-before.coins,row:Meta.data.win.cur};
    }else if(this.counts()&&winner!==this.opt.color)Meta.event('break');/* быстрая сдача тоже обрывает серию */
   }
   const names=this.names();
-  const arch=store.get('archive',[]);arch.unshift({white:names[0],black:names[1],res,reason,n:Math.ceil(this.line.list.length/2),pgn:this.line.pgn({White:names[0],Black:names[1],Result:res}),id:this.id,color:this.counts()?this.opt.color:null});store.set('archive',arch.slice(0,20));
-  sound('end');this.save();
+  const arch=store.get('archive',[]);arch.unshift({white:names[0],black:names[1],res,reason,n:Math.ceil(this.line.list.length/2),pgn:this.line.pgn({White:names[0].replace(/["\[\]\\]/g,''),Black:names[1].replace(/["\[\]\\]/g,''),Result:res}),id:this.id,color:this.counts()?this.opt.color:null});store.set('archive',arch.slice(0,20));
+  sound('end');this.save();if(net){clearTimeout(Online.syncTimer);Online.sync()}/* соперник увидит свежий профиль */
   if(Ctl.view==='play'){Board.sel=-1;Board.moves=[];this.show();const id=this.id,st=this.line.g.status(),scene=st==='mate'||st==='stalemate';
    Hub.hold=true;
    /* мат или пат: ход (0,2 с) → короли падают (0,45 с) → лежат 1 с → выходит Филин */
    setTimeout(()=>{if(id===this.id&&this.over)Hub.gameOver(this.over,reward);else Hub.hold=false},scene?1700:600)}
  },
- rematch(){const o=Object.assign({},this.opt);if(o.mode==='bot')o.color=o.color==='w'?'b':'w';this.start(o,this.line.fen)},
- names(){if(this.opt.mode==='local')return['Белые','Чёрные'];const bot=BOTS[this.opt.level-1].n;return this.opt.color==='w'?[cfg.name,bot]:[bot,cfg.name]},
+ rematch(){if(this.opt.mode==='online'){if(!Online.snap||Online.snap.rival.left)return toast('Соперник уже вышел');if(Online.send({t:'rematch',gid:this.opt.gid}))toast('Предложил реванш');return}const o=Object.assign({},this.opt);if(o.mode==='bot')o.color=o.color==='w'?'b':'w';this.start(o,this.line.fen)},
+ names(){if(this.opt.mode==='online')return this.opt.players.map(p=>p.name);if(this.opt.mode==='local')return['Белые','Чёрные'];const bot=BOTS[this.opt.level-1].n;return this.opt.color==='w'?[cfg.name,bot]:[bot,cfg.name]},
  undo(){
   if(this.over||!this.line.list.length)return toast('Отменять нечего');
   this.stop();this.line.pop();
@@ -397,12 +403,14 @@ const Play={
  },
  offerDraw(){
   if(this.over||!this.line.list.length)return toast('Сейчас нельзя предложить ничью');
+  if(this.opt.mode==='online'){if(this.line.list.length<2)return toast('Сначала сделайте по ходу');Online.send({t:'draw',gid:this.opt.gid});return toast('Ничья предложена')}
   if(this.opt.mode==='local')return modal('Ничья?','Оба игрока согласны?',[['Да, ничья',()=>this.finish('d','По согласию'),1],['Нет']]);
   const e=Engine.evaluate(this.line.g)*(this.line.g.turn===this.human()?-1:1);
   if(this.line.list.length>=30&&e<30)this.finish('d','По согласию');else toast('Бот отклонил ничью');
  },
  resign(){
   if(!this.active())return;
+  if(this.opt.mode==='online'){const gid=this.opt.gid;return modal('Сдаться?',this.line.list.length<2?'Партия только началась и просто отменится.':'Партия будет засчитана как поражение.',[['Сдаюсь',()=>{if(!Online.send({t:'resign',gid}))toast('Нет связи с сервером')},1],['Играть дальше']])}
   const loser=this.opt.mode==='bot'?this.opt.color:(this.line.g.turn?'b':'w');
   modal('Сдаться?',this.line.list.length?'Партия будет засчитана как поражение.':'Ходов ещё не было, партия просто отменится.',[['Сдаюсь',()=>{if(!this.line.list.length)return this.leave();this.finish(loser==='w'?'b':'w',(loser==='w'?'Белые':'Чёрные')+' сдались')},1],['Играть дальше']]);
  },
@@ -410,14 +418,16 @@ const Play={
  mbar(){
   const box=$('#mbar');box.innerHTML='';if(!this.started)return;
   const add=(t,fn,c)=>{const b=document.createElement('button');b.innerHTML=t;b.onclick=fn;if(c)b.className=c;box.appendChild(b)};
-  if(!this.over)return add(icon('flag')+' Сдаться',()=>this.resign(),'danger');
+  const net=this.opt.mode==='online';
+  if(!this.over){if(net)add('½ Ничья',()=>this.offerDraw(),'wide');return add(icon('flag')+' Сдаться',()=>this.resign(),'danger')}
+  if(net)add('Профиль соперника',()=>Online.show(this.opt.players[this.human()?0:1].id),'wide');
   add(icon('search')+' Разбор партии',()=>this.review(),'primary wide');
   add(icon('left'),()=>this.nav(this.ply-1));box.lastChild.title='Назад';add(icon('right'),()=>this.nav(this.ply+1));box.lastChild.title='Вперёд';
-  add(icon('repeat'),()=>this.rematch());box.lastChild.title='Реванш';add(icon('plus'),()=>this.leave());box.lastChild.title='Новая партия';
+  add(icon('repeat'),()=>this.rematch());if(net&&Online.snap&&Online.snap.rematch.theirs)box.lastChild.classList.add('primary');box.lastChild.title='Реванш';add(icon('plus'),()=>this.leave());box.lastChild.title='Новая партия';
  },
  active(){return this.started&&!this.over},
  lock(){document.body.dataset.lock=Ctl.view==='play'&&this.active()?1:0},
- leave(){this.stop();this.started=false;this.over=null;store.set('game',null);this.show()},
+ leave(){if(this.opt&&this.opt.mode==='online'&&this.started)Online.leave();this.stop();this.started=false;this.over=null;store.set('game',null);this.show()},
  review(){if(!this.line.list.length)return toast('В партии нет ходов');const l=this.line,s=this.opt.color,game={id:this.id,color:this.counts()?s:null,over:!!this.over};Ctl.go('analysis');Analysis.open(l,s,game);Analysis.review()},
  show(){
   document.body.dataset.live=this.started?1:0;this.mbar();this.lock();layout();TG.sync();
@@ -430,6 +440,7 @@ const Play={
   const st=$('#status');st.className='status';
   if(this.over){st.textContent=this.over.title+' — '+this.over.reason+' ('+this.over.res+')'}
   else if(!this.live())st.textContent='Просмотр прошлых ходов. Нажми ⏭, чтобы вернуться.';
+  else if(this.opt.mode==='online'){Online.status()}
   else st.textContent=(g.inCheck()?'Шах! ':'')+(this.opt.mode==='bot'?(g.turn===this.human()?'Твой ход.':'Бот думает…'):'Ход '+(g.turn?'чёрных.':'белых.'));
   $('#undo').disabled=$('#hint').disabled=$('#draw').disabled=$('#resign').disabled=!!this.over;
   this.bars(g);
@@ -438,18 +449,20 @@ const Play={
   const bottom=Board.flip?8:0,names=this.started?this.names():['Белые','Чёрные'];
   for(const[el,c]of[[$('#pBot'),bottom],[$('#pTop'),bottom^8]]){
    const bot=this.started&&this.opt.mode==='bot'&&c!==this.human();
-   playerBar(el,{name:this.started?names[c>>3]:(c===bottom?cfg.name:'Соперник'),sub:bot?'уровень '+this.opt.level:'',icon:bot?botAva(this.opt.level):`<img alt="" src='${pieceSrc(6|c)}'>`,color:c,g,clock:this.started&&this.clock?this.left(c>>3):null,active:this.started&&!this.over&&this.line.g.turn===c});
+   const who=this.started&&this.opt.mode==='online'?this.opt.players[c>>3]:null;
+   el.onclick=who&&c!==this.human()?()=>{if(this.over)Online.show(who.id);else toast('Профиль откроется после партии')}:null;
+   playerBar(el,{name:this.started?names[c>>3]:(c===bottom?cfg.name:'Соперник'),sub:who?'ур. '+who.level:bot?'уровень '+this.opt.level:'',icon:who?`<span class="owlava">${Art.owl('calm',who.wear)}</span>`:bot?botAva(this.opt.level):`<img alt="" src='${pieceSrc(6|c)}'>`,color:c,g,clock:this.started&&this.clock?this.left(c>>3):null,active:this.started&&!this.over&&this.line.g.turn===c});
   }
  },
  timer(){
   if(!this.started||this.over||!this.clock||!this.clock.since)return;
   const c=this.line.g.turn>>3,v=this.left(c);
-  if(v<=0){this.timeout(c);return}
+  if(v<=0&&this.opt.mode!=='online'){this.timeout(c);return}
   if(v<10000&&Math.ceil(v/1000)!==this.tick){this.tick=Math.ceil(v/1000);sound('low')}
   if(Ctl.view==='play'){const el=$((c===(Board.flip?1:0))?'#pBot':'#pTop').querySelector('.clock');if(el){el.textContent=fmt(v);el.classList.toggle('low',v<20000)}}
  },
  save(){
-  if(!this.started)return;
+  if(!this.started||this.opt.mode==='online')return;
   const k=this.clock;
   store.set('game',this.over?null:{opt:this.opt,id:this.id,assisted:this.assisted,fen:this.line.fen,moves:this.line.list.map(x=>x.uci),clock:k&&{t:[this.left(0),this.left(1)],inc:k.inc,on:!!k.since}});
  },
@@ -767,6 +780,8 @@ const Ctl={
   if(v!=='play'&&this.view==='play'&&Play.active())return toast('Сначала закончи партию или сдайся');
   if(this.view==='analysis'&&v!=='analysis'){Analysis.token++;Analysis.busy=false;Analysis.halt();Analysis.retry=null;AI.analysis.cancel();if(!Analysis.data)$('#reviewOut').innerHTML=''}
   if(this.view==='solve'&&v!=='solve')Puzzles.leave();
+  /* пока идёт сетевая партия, движок и редактор закрыты */
+  if((v==='analysis'||v==='editor')&&Play.active()&&Play.opt.mode==='online')return toast('Анализ откроется после партии');
   if(v!==this.view){Voice.stop();if(this.view!=='solve')this.prev=this.view}
   this.view=v;document.body.dataset.view=v;document.body.dataset.lock=0;Board.pre=null;Board.drag=null;$('#modal').classList.remove('on');
   const board=['play','solve','analysis','editor'].includes(v);
@@ -778,8 +793,9 @@ const Ctl={
   if(v==='home')Hub.home();
   if(v==='puzzles')Puzzles.hub();
   if(v==='quests')Hub.quests();
-  if(v==='profile')Hub.profile();
-  if(v==='play'){if(Play.started)Board.flip=Play.opt.mode==='bot'&&Play.opt.color==='b';Play.show();Play.think()}
+  if(v==='profile'){Hub.profile();Online.sync()}
+  if(v==='top')Online.board();
+  if(v==='play'){if(Play.started)Board.flip=Play.opt.mode!=='local'&&Play.opt.color==='b';Play.show();Play.think()}
   if(v==='analysis')Analysis.show();
   if(v==='editor'){Board.flip=false;Editor.show()}
   if(v==='settings')Hub.themes();

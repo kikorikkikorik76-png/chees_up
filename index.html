@@ -7,25 +7,26 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20class%3D%22logo%22%20viewBox%3D%220%200%20100%20100%22%20aria-label%3D%22CHEES.UP%22%3E%3Crect%20width%3D%22100%22%20height%3D%22100%22%20rx%3D%2224%22%20fill%3D%22%23a84b25%22/%3E%3Cpath%20d%3D%22M0%2076Q50%2058%20100%2034V76Q100%20100%2076%20100H24Q0%20100%200%2076Z%22%20fill%3D%22%23853919%22/%3E%3Cpath%20d%3D%22M50%2010L76%2038H62V45H38V38H24Z%22%20fill%3D%22%23f2c65d%22/%3E%3Cpath%20d%3D%22M36%2049H64V56H58Q59%2067%2070%2074H30Q41%2067%2042%2056H36Z%22%20fill%3D%22%23fff%22/%3E%3Crect%20x%3D%2225%22%20y%3D%2277%22%20width%3D%2250%22%20height%3D%2211%22%20rx%3D%225%22%20fill%3D%22%23fff%22/%3E%3C/svg%3E">
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <title>CHEES.UP — играй, учись, разбирай</title>
-<link rel="stylesheet" href="css/style.css?v=6">
+<link rel="stylesheet" href="css/style.css?v=7">
 </head>
 <body>
-<nav><div class="brand"><svg class="logo" viewBox="0 0 100 100" aria-label="CHEES.UP"><rect width="100" height="100" rx="24" fill="#a84b25"/><path d="M0 76Q50 58 100 34V76Q100 100 76 100H24Q0 100 0 76Z" fill="#853919"/><path d="M50 10L76 38H62V45H38V38H24Z" fill="#f2c65d"/><path d="M36 49H64V56H58Q59 67 70 74H30Q41 67 42 56H36Z" fill="#fff"/><rect x="25" y="77" width="50" height="11" rx="5" fill="#fff"/></svg><div>CHEES<b>.UP</b></div></div><button data-v="home"><i><svg class="ic" viewBox="0 0 24 24"><path d="M3 11L12 4L21 11M6 10V20H18V10M10 20V14H14V20"/></svg></i><span>Главная</span></button><button data-v="play"><i><svg class="ic" viewBox="0 0 24 24"><path d="M7 20H18M8 20C8 15 14 13 13 10L7 13L5 10L11 5V3L14 5C18 7 19 12 17 20"/></svg></i><span>Играть</span></button><button data-v="puzzles"><i><svg class="ic" viewBox="0 0 24 24"><path d="M4 8H9C7 3 15 3 13 8H18V13C23 11 23 19 18 17V20H4Z"/></svg></i><span>Задачи</span></button><button data-v="quests"><i><svg class="ic" viewBox="0 0 24 24"><path d="M8 5H5V20H19V5H16M8 3H16V7H8ZM8 13L11 16L16 10"/></svg></i><span>Квесты</span><em id="qBadge"></em></button><button data-v="profile"><i><svg class="ic" viewBox="0 0 24 24"><path d="M12 4A4 4 0 1 0 12.1 4M4 20C5 12 19 12 20 20"/></svg></i><span>Профиль</span></button><button data-v="analysis" class="dk"><i><svg class="ic" viewBox="0 0 24 24"><path d="M10.5 4A6.5 6.5 0 1 0 10.6 4M15.5 15.5L21 21"/></svg></i><span>Анализ</span></button><button data-v="editor" class="dk"><i><svg class="ic" viewBox="0 0 24 24"><path d="M4 20L5 15L16 4L20 8L9 19ZM13 7L17 11"/></svg></i><span>Редактор</span></button><button data-v="settings" class="dk"><i><svg class="ic" viewBox="0 0 24 24"><path d="M4 7H20M4 17H20M9 4V10M15 14V20"/></svg></i><span>Настройки</span></button></nav>
+<nav><div class="brand"><svg class="logo" viewBox="0 0 100 100" aria-label="CHEES.UP"><rect width="100" height="100" rx="24" fill="#a84b25"/><path d="M0 76Q50 58 100 34V76Q100 100 76 100H24Q0 100 0 76Z" fill="#853919"/><path d="M50 10L76 38H62V45H38V38H24Z" fill="#f2c65d"/><path d="M36 49H64V56H58Q59 67 70 74H30Q41 67 42 56H36Z" fill="#fff"/><rect x="25" y="77" width="50" height="11" rx="5" fill="#fff"/></svg><div>CHEES<b>.UP</b></div></div><button data-v="home"><i><svg class="ic" viewBox="0 0 24 24"><path d="M3 11L12 4L21 11M6 10V20H18V10M10 20V14H14V20"/></svg></i><span>Главная</span></button><button data-v="play"><i><svg class="ic" viewBox="0 0 24 24"><path d="M7 20H18M8 20C8 15 14 13 13 10L7 13L5 10L11 5V3L14 5C18 7 19 12 17 20"/></svg></i><span>Играть</span></button><button data-v="puzzles"><i><svg class="ic" viewBox="0 0 24 24"><path d="M4 8H9C7 3 15 3 13 8H18V13C23 11 23 19 18 17V20H4Z"/></svg></i><span>Задачи</span></button><button data-v="quests"><i><svg class="ic" viewBox="0 0 24 24"><path d="M8 5H5V20H19V5H16M8 3H16V7H8ZM8 13L11 16L16 10"/></svg></i><span>Квесты</span><em id="qBadge"></em></button><button data-v="top"><i><svg class="ic" viewBox="0 0 24 24"><path d="M8 4H16V9A4 4 0 0 1 8 9ZM8 6H4.5Q4.5 11 8.5 11.5M16 6H19.5Q19.5 11 15.5 11.5M12 13V17M8 20H16M10 17H14V20"/></svg></i>Лидеры</button><button data-v="profile"><i><svg class="ic" viewBox="0 0 24 24"><path d="M12 4A4 4 0 1 0 12.1 4M4 20C5 12 19 12 20 20"/></svg></i><span>Профиль</span></button><button data-v="analysis" class="dk"><i><svg class="ic" viewBox="0 0 24 24"><path d="M10.5 4A6.5 6.5 0 1 0 10.6 4M15.5 15.5L21 21"/></svg></i><span>Анализ</span></button><button data-v="editor" class="dk"><i><svg class="ic" viewBox="0 0 24 24"><path d="M4 20L5 15L16 4L20 8L9 19ZM13 7L17 11"/></svg></i><span>Редактор</span></button><button data-v="settings" class="dk"><i><svg class="ic" viewBox="0 0 24 24"><path d="M4 7H20M4 17H20M9 4V10M15 14V20"/></svg></i><span>Настройки</span></button></nav>
 <main>
 <section class="view" id="v-home"><div class="wrap"></div></section>
 <section class="view" id="v-puzzles"><div class="wrap"></div></section>
 <section class="view" id="v-quests"><div class="wrap"></div></section>
+<section class="view" id="v-top"><div class="wrap"></div></section>
 <section class="view" id="v-profile"><div class="wrap"></div></section>
 <section class="view" id="v-board"><div class="game">
 <div class="col"><header class="phead" id="pHead"></header><div class="player" id="pTop"></div><div class="boardrow"><div class="ev" id="evbar"><span></span><div></div></div><div class="board" id="board"></div></div><div class="player" id="pBot"></div></div>
 <aside class="side">
  <div id="p-play">
   <div id="setup"><h2>Новая партия</h2>
-   <label>Соперник<select id="mode"><option value="bot">Бот</option><option value="local">Друг на этом устройстве</option></select></label>
+   <label>Соперник<select id="mode"><option value="bot">Бот</option><option value="online">Мультиплеер</option><option value="local">Вдвоём</option></select></label>
    <div id="lvlL"><div id="botCard"></div><div id="botRow"></div><select id="level" class="hidden"></select></div>
    <label>Твой цвет<select id="color"><option value="w">Белые</option><option value="b">Чёрные</option><option value="r">Случайный</option></select></label>
    <label>Контроль времени<select id="tc"><option value="0">∞</option><option value="60+0">1 мин</option><option value="120+1">2 + 1</option><option value="180+0">3 мин</option><option value="180+2">3 + 2</option><option value="300+0">5 мин</option><option value="300+3">5 + 3</option><option value="600+0">10 мин</option><option value="900+10">15 + 10</option><option value="1800+0">30 мин</option></select></label>
-   <button class="primary big" id="start">Начать партию</button></div>
+   <button class="primary big" id="start">Начать партию</button><div id="onlineBox"></div></div>
   <div id="live">
 <div id="mbar"></div>
    <div class="status" id="status"></div><div class="small muted" id="opening"></div>
@@ -73,14 +74,16 @@
 <div class="modal" id="modal"><div><h2 id="mTitle"></h2><p class="muted" id="mText"></p><div class="row" id="mBtns"></div></div></div>
 <div class="toast" id="toast"></div>
 <div class="party" id="party"></div>
-<script src="js/engine.js?v=6"></script>
-<script src="js/skins.js?v=6"></script>
-<script src="js/art.js?v=6"></script>
-<script src="js/voice.js?v=6"></script>
-<script src="js/meta.js?v=6"></script>
-<script src="js/puzzles.js?v=6"></script>
-<script src="js/app.js?v=6"></script>
-<script src="js/puzzle.js?v=6"></script>
-<script src="js/hub.js?v=6"></script>
+<script src="js/engine.js?v=7"></script>
+<script src="js/skins.js?v=7"></script>
+<script src="js/art.js?v=7"></script>
+<script src="js/voice.js?v=7"></script>
+<script src="js/meta.js?v=7"></script>
+<script src="js/puzzles.js?v=7"></script>
+<script src="js/config.js?v=7"></script>
+<script src="js/app.js?v=7"></script>
+<script src="js/online.js?v=7"></script>
+<script src="js/puzzle.js?v=7"></script>
+<script src="js/hub.js?v=7"></script>
 </body>
 </html>

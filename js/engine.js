@@ -354,3 +354,5 @@ function mated(g,n){
 }
 return {Chess,search,botMove,evaluate,mateIn,mated,LEVELS,MATE,VAL,START,sqName,sqIdx};
 })();
+/* сервер онлайн-партий подключает этот же файл, чтобы проверять ходы */
+if(typeof globalThis!=='undefined')globalThis.CheesEngine=Engine;

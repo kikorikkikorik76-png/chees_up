@@ -183,7 +183,7 @@ body.lite *{transition:none!important;animation:none!important;box-shadow:none}b
  :root{--nav:48px}nav button{flex-direction:row;gap:4px}nav button i{width:30px}
  .game{flex-direction:row}.col{width:auto}.side{border-top:0;border-left:1px solid var(--line)}.player{width:var(--b)}
  body[data-view=solve] .phead,body[data-view=solve] #pHead{display:none}
- #setup{display:grid;grid-template-columns:1fr 1fr;align-content:start;column-gap:12px;max-width:760px}#setup>:nth-child(2){grid-area:1/1}#setup>#lvlL{grid-area:2/1}#setup>:nth-child(4){grid-area:1/2}#setup>:nth-child(5){grid-area:2/2}#start{grid-area:3/1/4/3;position:static}#setup{gap:4px 12px}#setup h2{display:none}.chips button{min-height:32px;padding:4px 2px}#botCard{padding:4px 10px}#botCard .botava{width:36px;height:36px}#botRow button{padding:2px 0}
+ #setup{display:grid;grid-template-columns:1fr 1fr;align-content:start;column-gap:12px;max-width:760px}#setup>:nth-child(2){grid-area:1/1}#setup>#lvlL{grid-area:2/1}#setup>:nth-child(4){grid-area:1/2}#setup>:nth-child(5){grid-area:2/2}#start{grid-area:3/1/4/3;position:static}#onlineBox{grid-area:2/1/4/2;margin-top:0;gap:5px}#onlineBox .big{min-height:40px;padding:6px}#onlineBox .netstate{display:none}.card.wait{padding:6px;gap:2px}.code{font-size:26px}#setup{gap:4px 12px}#setup h2{display:none}.chips button{min-height:32px;padding:4px 2px}#botCard{padding:4px 10px}#botCard .botava{width:36px;height:36px}#botRow button{padding:2px 0}
  .party .coachface{display:none}
 }
 
@@ -200,3 +200,17 @@ body.lite *{transition:none!important;animation:none!important;box-shadow:none}b
  #p-analysis.reviewed #amoves{max-height:160px}
  .toast{bottom:24px}
 }
+
+/* ---------- мультиплеер и лидерборд ---------- */
+#setup.net>#start,#setup.net>#lvlL{display:none!important}
+#onlineBox:empty{display:none}#onlineBox{margin-top:auto;display:flex;flex-direction:column;gap:7px;flex:none}#onlineBox .row{margin:0}#onlineBox .row>button{flex:1}
+.join{display:flex;gap:7px}.join input{flex:1;min-width:0;margin:0;text-align:center;font:800 20px var(--serif);letter-spacing:5px;text-transform:uppercase}.join button{flex:0 0 38%}.netstate{text-align:center}
+.card.wait{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center}.card.wait .row{align-self:stretch}.card.wait>button{align-self:stretch}.code{font:800 36px var(--serif);letter-spacing:8px;color:var(--gold);user-select:all}
+.spin{width:30px;height:30px;border-radius:50%;border:4px solid #4a4036;border-top-color:var(--gold);animation:spin 1s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
+.owlava{display:block;width:100%;height:100%}.owlava svg{width:100%;height:100%;display:block}
+.lrow{display:flex;align-items:center;gap:9px;width:100%;text-align:left;background:var(--panel);border:1px solid var(--line);padding:6px 11px;border-radius:14px;flex:none}.lrow .place{min-width:26px;text-align:center;font:700 18px var(--serif);color:var(--muted)}.lrow .coachface{width:38px;height:43px;flex:none}.lrow .grow{display:flex;flex-direction:column;min-width:0}.lrow .grow b{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.lrow small{color:var(--muted)}.lrow .lv{font-weight:800;color:var(--gold);white-space:nowrap}
+.lrow.p1 .place{color:#f6cd5a}.lrow.p2 .place{color:#d6dde6}.lrow.p3 .place{color:#d9915a}.lrow.me{border-color:var(--gold);background:#2f2618}
+.ladder{display:flex;flex-direction:column;gap:6px}.ladder .lrow{content-visibility:auto;contain-intrinsic-size:auto 57px}.mine{display:flex;flex-direction:column;gap:5px}.mine>small{color:var(--muted);font-weight:700}
+.rankcard{display:flex;align-items:center;gap:12px;text-align:left;width:100%}.rankcard .grow{display:flex;flex-direction:column}.rankcard small{color:var(--muted)}.rankcard .i{width:34px;height:34px;flex:none}
+.party .stats{margin:10px 0 0}.recent{list-style:none;padding:0;margin:10px 0 0;font-size:13px;text-align:left}.recent .r-w{color:#6fcf8f}.recent .r-l{color:#e8786f}.recent .r-d{color:var(--muted)}
+.chips.c-mode{grid-template-columns:repeat(3,minmax(0,1fr))}.c-mode button{padding-left:2px;padding-right:2px}.card.wait>button{flex:none}

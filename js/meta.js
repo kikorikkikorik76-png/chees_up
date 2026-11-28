@@ -22,7 +22,7 @@ const Meta=(()=>{
  /* ---------- квесты ---------- */
  /* ev — счётчик, n — цель, max — берётся лучший результат, а не сумма */
  const DAILY=[
-  [{id:'play2',t:'Сыграй 2 партии с ботом',ev:'games',n:2},{id:'win1',t:'Выиграй партию',ev:'wins',n:1},{id:'black1',t:'Выиграй чёрными',ev:'winsBlack',n:1},{id:'mate1',t:'Поставь мат',ev:'mates',n:1}],
+  [{id:'play2',t:'Сыграй 2 партии с ботом или по сети',ev:'games',n:2},{id:'win1',t:'Выиграй партию',ev:'wins',n:1},{id:'black1',t:'Выиграй чёрными',ev:'winsBlack',n:1},{id:'mate1',t:'Поставь мат',ev:'mates',n:1}],
   [{id:'pz5',t:'Реши 5 задач',ev:'puzzles',n:5},{id:'pzc3',t:'Реши 3 задачи без ошибок и подсказок',ev:'clean',n:3},{id:'daily1',t:'Реши задачу дня',ev:'daily',n:1},{id:'rush5',t:'Набери 5 очков в блице задач',ev:'rushBest',n:5,max:1}],
   [{id:'cap12',t:'Возьми 12 фигур в партиях',ev:'captures',n:12},{id:'chk5',t:'Объяви 5 шахов',ev:'checks',n:5},{id:'castle2',t:'Сделай рокировку в 2 партиях',ev:'castles',n:2},{id:'rev1',t:'Разбери одну партию',ev:'reviews',n:1}]];
  const WEEKLY=[
@@ -119,9 +119,9 @@ const Meta=(()=>{
   if(type==='game'){
    active();bump('games',1);
    if(d.result==='w'){
-    m.win.cur++;m.win.best=Math.max(m.win.best,m.win.cur);bump('wins',1);bump('winRow',m.win.cur);bump('maxBeat',d.level);
+    m.win.cur++;m.win.best=Math.max(m.win.best,m.win.cur);bump('wins',1);bump('winRow',m.win.cur);if(!d.online)bump('maxBeat',d.level);
     if(d.color==='b')bump('winsBlack',1);if(d.mate)bump('mates',1);if(d.moves<=20)bump('quick',1);
-    const stars=d.assisted?1:d.moves<=40?3:2;if(stars>(m.stars[d.level]||0))m.stars[d.level]=stars;
+    const stars=d.assisted?1:d.moves<=40?3:2;if(!d.online&&stars>(m.stars[d.level]||0))m.stars[d.level]=stars;
     const bonus=Math.min(50,(m.win.cur-1)*10);gain({xp:40+d.level*12+bonus,coins:15+d.level*4});
     if([3,5,10].includes(m.win.cur)){const coins=m.win.cur*20;gain({coins,xp:coins});hooks.news({icon:'bolt',title:`Серия побед: ${m.win.cur}`,text:`Бонус ${coins} монет`,say:'g_streak'+m.win.cur})}
    }else{m.win.cur=0;gain({xp:d.result==='d'?25:12,coins:d.result==='d'?8:3})}

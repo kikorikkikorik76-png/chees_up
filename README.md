@@ -37,7 +37,7 @@ Telegram не умеет читать текст вслух, поэтому ре
 | `js/skins.js` | расцветки и темы досок и фигур |
 | `js/voice.js` | тексты реплик и проигрыватель |
 
-После изменений в файлах увеличь номер `?v=6` в `index.html` (и в `js/app.js`, `js/worker.js`),
+После изменений в файлах увеличь номер `?v=7` в `index.html` (и в `js/app.js`, `js/worker.js`),
 чтобы телефоны не брали старую версию из кэша.
 
 ## Прогресс игрока
@@ -48,3 +48,21 @@ Telegram не умеет читать текст вслух, поэтому ре
 
 В @BotFather: `/mybots` → бот → **Bot Settings** → **Menu Button** (или `/newapp`) и указать адрес выше.
 Токен бота никуда в репозиторий класть не нужно.
+
+## Мультиплеер и лидерборд
+
+Нужен бесплатный сервер на Cloudflare (папка `server/`). Настраивается один раз, можно с телефона.
+
+1. Зарегистрируйся на dash.cloudflare.com.
+2. Workers & Pages → Create application → GitHub → выбери репозиторий `chees_up`.
+3. Настройки проекта: имя `cheesup`, Root directory `server`, Build command пусто, Deploy command `npx wrangler deploy`. Нажми Save and Deploy.
+4. В созданном Worker: Settings → Variables and Secrets → Add → тип **Secret**, имя `BOT_TOKEN`, значение — токен бота из @BotFather. Сохрани (Deploy).
+5. Адрес вида `https://cheesup.<имя>.workers.dev` впиши в `js/config.js`.
+
+Проверка: адрес сервера в браузере должен показать `{"app":"CHEES.UP","ready":true}`.
+
+**Токен бота нигде не публикуй** — только в поле Secret в Cloudflare.
+
+Что проверяет сервер: личность игрока (подпись Telegram), правила ходов, часы и сетевые победы.
+Опыт для таблицы лидеров присылает само приложение, поэтому опытный взломщик может его накрутить.
+
