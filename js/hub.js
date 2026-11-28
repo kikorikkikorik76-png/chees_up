@@ -41,23 +41,31 @@ const Hub={
  /* ---- облако Telegram: прогресс переезжает между устройствами ---- */
  pull(){
   if(!TG.cloud)return;
-  TG.cloud.get('save').then(v=>{
+  this.read().then(v=>{
    if(v===undefined)return;this.ready=true;
    let x=null;try{x=v&&JSON.parse(v)}catch(e){}
    if(x&&x.m&&x.m.ts>Meta.data.ts){Meta.load(x.m);Object.assign(stats,x.s);if(Meta.data.equip.b){cfg.theme=Meta.data.equip.b;store.set('cfg',cfg)}store.set('stats',stats);store.set('meta',Meta.data);this.equip();this.themes();if(['home','quests','profile','puzzles'].includes(Ctl.view))Ctl.go(Ctl.view)}
    else if(Meta.data.ts)this.push();
   });
  },
+ /* одно значение в облаке — не больше 4096 символов, поэтому большой прогресс делится на части */
+ async read(){
+  const v=await TG.cloud.get('save');if(!v||v[0]!=='#')return v;
+  const n=+v.slice(1),parts=await Promise.all(Array.from({length:n},(_,i)=>TG.cloud.get('save'+(i+1))));
+  return parts.some(p=>p===undefined)?undefined:parts.join('');
+ },
  push(){
   if(!this.ready||!TG.cloud)return;clearTimeout(this.cloudTimer);
-  this.cloudTimer=setTimeout(()=>{const m=Object.assign({},Meta.data);let v=JSON.stringify({m,s:stats});
-   if(v.length>4000){m.hist=m.hist.slice(-10);m.brills=m.brills.slice(0,8);v=JSON.stringify({m,s:stats})}
-   if(v.length<=4096)TG.cloud.set('save',v)},1500);
+  this.cloudTimer=setTimeout(()=>{const v=JSON.stringify({m:Meta.data,s:stats}),size=3900;
+   if(v.length<=size)return TG.cloud.set('save',v);
+   const n=Math.ceil(v.length/size);for(let i=0;i<n;i++)TG.cloud.set('save'+(i+1),v.slice(i*size,(i+1)*size));
+   TG.cloud.set('save','#'+n)},1500);
  },
  /* ---- сообщения о наградах ---- */
- playing(){return(Ctl.view==='play'&&Play.active())||Puzzles.busy()},
+ /* hold: короли ещё «падают», окна подождут */
+ playing(){return this.hold||(Ctl.view==='play'&&Play.active())||Puzzles.busy()},
  news(n){
-  if(this.playing()){if(n.say==='g_brill'){toast('!! Блестящий ход! Квест засчитан');speak([Voice.s('g_brill')])}else this.queue.push(n);return}
+  if(this.playing()){if(n.say==='g_brill')toast('!! Блестящий ход! Квест засчитан');else this.queue.push(n);return}
   this.queue.push(n);clearTimeout(this.ft);this.ft=setTimeout(()=>this.flush(),700);
  },
  flush(){
@@ -68,7 +76,6 @@ const Hub={
   if(!big.length){this.queue=[];toast(small.map(n=>n.title).join(' · '));return}
   this.queue=big.slice(1).concat(small);const n=big[0];
   this.party(`<div class="medal">${Art.ico(n.icon)}</div><h2>${esc(n.title)}</h2><p>${esc(n.text)}</p>`,[['Отлично',null,1]],true);
-  if(n.say)speak([Voice.s(n.say)]);
  },
  party(html,buttons,confetti){
   const p=$('#party');p.innerHTML=`<div>${confetti?'<div class="confetti">'+'<i></i>'.repeat(18)+'</div>':''}${html}<div class="row"></div></div>`;
@@ -77,7 +84,8 @@ const Hub={
   p.classList.add('on');
  },
  gameOver(over,reward){
-  if(Ctl.view!=='play')return;
+  this.hold=false;
+  if(Ctl.view!=='play')return this.flush();
   const bot=Play.opt.mode==='bot',res=!bot||over.winner==='d'?'draw':over.winner===Play.opt.color?'win':'loss';
   const id=bot?`g_${res}_${Play.id.charCodeAt(Play.id.length-1)%(res==='draw'?2:3)}`:'g_draw_1';
   const stars=Meta.data.stars[Play.opt.level]||0;
@@ -136,7 +144,7 @@ const Hub={
   if(!Meta.rewardView().ready){this.qtab='daily';return Ctl.go('quests')}
   const r=Meta.claimReward();if(!r)return;sound('good');
   const text=r.freeze?'Заморозка серии':`${r.coins} монет${r.xp?' и '+r.xp+' опыта':''}`;
-  this.party(`<div class="medal">${Art.ico(r.freeze?'shield':'gift')}</div><h2>Подарок дня</h2><p>${text}</p>`,[['Забрать',()=>Ctl.go(Ctl.view),1]],true);speak([Voice.s('m_reward')]);
+  this.party(`<div class="medal">${Art.ico(r.freeze?'shield':'gift')}</div><h2>Подарок дня</h2><p>${text}</p>`,[['Забрать',()=>Ctl.go(Ctl.view),1]],true);
  },
  /* ---- квесты ---- */
  quests(){
@@ -209,7 +217,7 @@ const Hub={
    const s=Meta.setInfo(k),half=g=>{const it=Meta.SHOP.find(x=>x.id===g+':t_'+k),own=m.own.includes(it.id),used=this.used(it);return `<button class="${used?'on':''}" data-item="${it.id}"><small>${g==='b'?'Доска':'Фигуры'}</small>${used?'Выбрано':own?'Выбрать':this.price(it.price)}</button>`};
    const both=!s.missing.length,worn=both&&cfg.theme==='t_'+k&&m.equip.p==='t_'+k;
    return `<div class="theme">${this.scene(k)}<span class="grow"><b>${th.n}</b><small>${th.d}</small><span class="halves">${half('b')}${half('p')}</span></span><button class="setbtn ${both?'':'primary'} ${worn?'on':''}" data-set="${k}">${worn?'Комплект выбран ✓':both?'Надеть комплект':`Комплект ${this.price(s.price)}${s.missing.length===2?`<s>${Skins.THEME_PRICE*2}</s>`:''}`}</button></div>`}).join('');
-  else if(t==='b'||t==='p')body=`<h2>Расцветки · ${list(t).filter(x=>!x.theme).length}</h2><div class="shop">${list(t).filter(x=>!x.theme).map(x=>this.tile(x)).join('')}</div><h2>Темы · 8</h2><div class="shop">${list(t).filter(x=>x.theme).map(x=>this.tile(x)).join('')}</div>`;
+  else if(t==='b'||t==='p')body=`<h2>Расцветки · ${list(t).filter(x=>!x.theme).length}</h2><div class="shop">${list(t).filter(x=>!x.theme).map(x=>this.tile(x)).join('')}</div><h2>Темы · ${Object.keys(Skins.THEMES).length}</h2><div class="shop">${list(t).filter(x=>x.theme).map(x=>this.tile(x)).join('')}</div>`;
   else if(t==='owl')body=`<div class="fitting"><span class="coachface">${owl('happy')}</span><p class="note">По одной вещи из каждого раздела. Нажми надетую, чтобы снять.</p></div>`+[['h','Головной убор и лицо'],['n','На шею'],['c','Одежда']].map(([g,n])=>`<h2>${n}</h2><div class="shop">${list(g).map(x=>this.tile(x)).join('')}</div>`).join('');
   else body=`<h2>Для серии</h2><div class="shop">${list('f').map(x=>this.tile(x)).join('')}</div>`;
   return `<div class="seg sub">${[['sets','Комплекты'],['b','Доски'],['p','Фигуры'],['owl','Филин'],['other','Ещё']].map(([k,n])=>`<button data-stab="${k}" class="${t===k?'on':''}">${n}</button>`).join('')}</div>${body}<p class="note">Монеты зарабатываются игрой и квестами. Настоящих денег лавка не берёт.</p>`;
@@ -223,7 +231,7 @@ const Hub={
  confirm(title,picture,price,buy){
   const lack=price-Meta.data.coins;
   this.party(`${picture}<h2>${esc(title)}</h2><p>${this.price(price)} · у тебя ${Meta.data.coins}</p>${lack>0?`<p class="note">Не хватает ${lack}. Выполни квесты или сыграй партию.</p>`:''}`,
-   lack>0?[['Понятно',null,1]]:[['Купить',()=>{const err=buy();if(err)return toast(err);sound('good');speak([Voice.s('m_buy')]);this.refresh()},1],['Не сейчас']]);
+   lack>0?[['Понятно',null,1]]:[['Купить',()=>{const err=buy();if(err)return toast(err);sound('good');this.refresh()},1],['Не сейчас']]);
  },
  item(id){
   const it=Meta.SHOP.find(x=>x.id===id);

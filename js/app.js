@@ -74,7 +74,7 @@ const AI=(()=>{
   j.res(run(m))},260)};
  function make(){
   if(broken)return null;
-  try{return new Worker('js/worker.js?v=5')}catch(e){broken=true;return null}
+  try{return new Worker('js/worker.js?v=6')}catch(e){broken=true;return null}
  }
  /* отдельный поток на каждый канал */
  function chan(){let w=null;const wait=new Map();
@@ -185,9 +185,23 @@ const Board={
   }
   free.forEach(x=>x.el.remove());this.pieces=next;
   for(const o of next.values()){if(this.drag&&this.drag.el===o.el)continue;const[x,y]=this.xy(o.s);o.el.style.left=x*12.5+'%';o.el.style.top=y*12.5+'%'}
-  this.el.querySelectorAll('.mark').forEach(x=>x.remove());
+  this.el.querySelectorAll('.mark,.endmark').forEach(x=>x.remove());
+  this.finale(g,next);
   if(this.mark){const[x,y]=this.xy(this.mark.s),d=document.createElement('div');d.className='mark';d.innerHTML=badge(this.mark.tag);d.style.left=Math.min(97,(x+1)*12.5)+'%';d.style.top=Math.max(2.5,y*12.5)+'%';this.el.appendChild(d)}
   this.drawArrows();
+ },
+ /* мат: победитель на зелёном с «win», проигравший на красном лежит; пат: оба на сером лежат */
+ finale(g,pieces){
+  const st=Ctl.view==='editor'?null:g.status(),over=st==='mate'||st==='stalemate';
+  for(const o of pieces.values()){
+   const side=o.p&8,king=(o.p&7)===6,kind=over&&king?(st==='stalemate'?'draw':side===g.turn?'lost':'win'):null,fall=kind==='lost'||kind==='draw';
+   if(!fall){clearTimeout(o.timer);o.timer=0;o.el.classList.remove('fallen')}
+   else if(!o.timer&&!o.el.classList.contains('fallen'))o.timer=setTimeout(()=>{o.timer=0;o.el.classList.add('fallen')},220);
+   if(!kind)continue;
+   const[x,y]=this.xy(o.s);this.squares.children[(o.s>>4)*8+(o.s&7)].classList.add('end-'+kind);
+   const d=document.createElement('div');d.className='endmark';d.title={win:'Победа',lost:'Поражение',draw:'Пат'}[kind];d.innerHTML=END_BADGE[kind];
+   d.style.left=Math.min(96,(x+1)*12.5)+'%';d.style.top=Math.max(3.5,y*12.5)+'%';this.el.appendChild(d);
+  }
  },
  drawArrows(){
   this.svg.innerHTML=[...this.arrows,...this.user].map(a=>{const[x1,y1]=this.xy(a.f).map(v=>v+.5),[x2,y2]=this.xy(a.t).map(v=>v+.5),an=Math.atan2(y2-y1,x2-x1),c=Math.cos(an),s=Math.sin(an),ex=x2-c*.38,ey=y2-s*.38;
@@ -360,7 +374,10 @@ const Play={
   const names=this.names();
   const arch=store.get('archive',[]);arch.unshift({white:names[0],black:names[1],res,reason,n:Math.ceil(this.line.list.length/2),pgn:this.line.pgn({White:names[0],Black:names[1],Result:res}),id:this.id,color:this.counts()?this.opt.color:null});store.set('archive',arch.slice(0,20));
   sound('end');this.save();
-  if(Ctl.view==='play'){Board.sel=-1;Board.moves=[];this.show();const id=this.id;setTimeout(()=>{if(id===this.id&&this.over)Hub.gameOver(this.over,reward)},600)}
+  if(Ctl.view==='play'){Board.sel=-1;Board.moves=[];this.show();const id=this.id,st=this.line.g.status(),scene=st==='mate'||st==='stalemate';
+   Hub.hold=true;
+   /* мат или пат: ход (0,2 с) → короли падают (0,45 с) → лежат 1 с → выходит Филин */
+   setTimeout(()=>{if(id===this.id&&this.over)Hub.gameOver(this.over,reward);else Hub.hold=false},scene?1700:600)}
  },
  rematch(){const o=Object.assign({},this.opt);if(o.mode==='bot')o.color=o.color==='w'?'b':'w';this.start(o,this.line.fen)},
  names(){if(this.opt.mode==='local')return['Белые','Чёрные'];const bot=BOTS[this.opt.level-1].n;return this.opt.color==='w'?[cfg.name,bot]:[bot,cfg.name]},
@@ -463,6 +480,13 @@ function sacrificed(g,m){
  g.make(m);const moved=m.pr||m.p,sac=Engine.VAL[moved]-Engine.VAL[m.c],defended=g.attacked(m.t,g.turn^8);
  const hung=moved>1&&moved<6&&sac>=180&&g.moves().some(x=>x.t===m.t&&(!defended||Engine.VAL[x.p]<Engine.VAL[moved]));g.unmake();return hung;
 }
+/* значки конца партии: ферзь победителя и лежащий король */
+const END_BADGE=(()=>{
+ const wrap=(fill,body)=>`<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="18" fill="${fill}" stroke="#fff" stroke-width="2.5"/><g fill="#fff">${body}</g></svg>`;
+ const queen='<path d="M12 26L9 14L15 19L16 11L20 18L24 11L25 19L31 14L28 26ZM12 28H28V32H12Z"/><circle cx="9" cy="12.5" r="2"/><circle cx="16" cy="9.5" r="2"/><circle cx="24" cy="9.5" r="2"/><circle cx="31" cy="12.5" r="2"/>';
+ const king='<g transform="rotate(90 20 20)"><path d="M18.4 6H21.6V9H24.5V12H21.6V15H18.4V12H15.5V9H18.4ZM20 17C23 12 31 14 30 20C29 23 26 25 25 27H15C14 25 11 23 10 20C9 14 17 12 20 17ZM13 29H27V33H13Z"/></g>';
+ return{win:wrap('#2f9e5b',queen),lost:wrap('#d23c3c',king),draw:wrap('#7d848c',king)};
+})();
 /* значки CHEES.UP: скруглённые ромбы с шахматными обозначениями */
 function badge(t){
  const white='fill="#fff"',line='fill="none" stroke="#fff" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"';
