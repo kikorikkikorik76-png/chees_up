@@ -74,7 +74,7 @@ const AI=(()=>{
   j.res(run(m))},260)};
  function make(){
   if(broken)return null;
-  try{return new Worker('js/worker.js?v=8')}catch(e){broken=true;return null}
+  try{return new Worker('js/worker.js?v=9')}catch(e){broken=true;return null}
  }
  /* отдельный поток на каждый канал */
  function chan(){let w=null;const wait=new Map();

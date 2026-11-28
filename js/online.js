@@ -170,7 +170,8 @@ const Online={
   const draw=()=>{
    const d=this.topData,mine=d.me;
    const row=(p,own)=>{const c=this.safe(p);return`<button class="lrow ${own?'me':''} p${p.rank|0}" data-p="${esc(c.id)}"><b class="place">${p.rank|0}</b><span class="coachface">${Art.owl('calm',c.wear)}</span><span class="grow"><b>${esc(c.name)}</b><small>${Math.floor(+p.xp)||0} опыта</small></span><span class="lv">ур. ${c.level}</span></button>`};
-   el.innerHTML=head+`<div class="mine"><small>Твоё место: ${mine.rank|0} из ${d.total|0}</small>${row(mine,true)}</div><div class="ladder">${d.list.map(p=>row(p,p.id===mine.id)).join('')}</div>`;
+   /* отдельная карточка сверху нужна, только если себя в списке без прокрутки не видно */
+   el.innerHTML=head+`<div class="mine"><small>Твоё место: ${mine.rank|0} из ${d.total|0}</small>${mine.rank>7?row(mine,true):''}</div><div class="ladder">${d.list.map(p=>row(p,p.id===mine.id)).join('')}</div>`;
    el.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>this.show(b.dataset.p));
   };
   if(this.topData)draw();else el.innerHTML=head+'<div class="card"><p class="note">Загружаю таблицу…</p></div>';
