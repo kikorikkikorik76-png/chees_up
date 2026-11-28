@@ -17,7 +17,7 @@ export class Players{
    p.xp=int(d.xp,1e7);
    const e=d.equip||{},s=d.stats||{};
    p.equip={h:key(e.h),n:key(e.n),c:key(e.c),p:key(e.p)};
-   p.stats={wins:int(s.wins),puzzles:int(s.puzzles),brills:int(s.brills),streak:int(s.streak,1e4),best:int(s.best,1e4)};
+   p.stats={wins:int(s.wins),draws:int(s.draws),losses:int(s.losses),puzzles:int(s.puzzles),brills:int(s.brills),streak:int(s.streak,1e4),best:int(s.best,1e4)};
   }else if(!p.name)p.name=cleanName(user.name)||'Игрок';
   if(!old||JSON.stringify(old)!==JSON.stringify(p))await this.save(p);
   return p;

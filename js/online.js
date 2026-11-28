@@ -23,7 +23,7 @@ const Online={
  profile(){
   const m=Meta.data;
   return{name:cfg.name==='Ты'?'':cfg.name,xp:m.xp,equip:{h:m.equip.h,n:m.equip.n,c:m.equip.c,p:m.equip.p},
-   stats:{wins:m.c.wins||0,puzzles:stats.solved||0,brills:m.c.brilliant||0,streak:Meta.dayState().streak,best:m.day.best}};
+   stats:{wins:stats.w||0,draws:stats.d||0,losses:stats.l||0,puzzles:stats.solved||0,brills:m.c.brilliant||0,streak:Meta.dayState().streak,best:m.day.best}};
  },
  async api(a,extra){
   const ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),10000);
@@ -159,9 +159,10 @@ const Online={
   if(this.blocked()||!id)return;
   let p;try{p=(await this.api('player',{id})).player}catch(e){return toast(this.why(e))}
   const c=this.safe(p),n=x=>Math.max(0,Math.floor(+x)||0),s=p.stats||{},v=p.pvp||{};
-  const cells=[['Победы в сети',n(v.w)],['Ничьи',n(v.d)],['Поражения',n(v.l)],['Всего побед',n(s.wins)],['Задачи',n(s.puzzles)],['!! ходы',n(s.brills)],['Серия дней',n(s.streak)],['Место','#'+n(p.rank)]];
+  /* общие цифры — как в профиле игрока; сетевые партии — отдельной строкой */
+  const total=x=>x===undefined?'—':n(x),cells=[['Победы',n(s.wins)],['Ничьи',total(s.draws)],['Поражения',total(s.losses)],['Задачи',n(s.puzzles)],['!! ходы',n(s.brills)],['Серия дней',n(s.streak)],['Место','#'+n(p.rank)]];
   const recent=(p.recent||[]).slice(0,4).map(g=>`<li><b class="r-${g.res==='w'?'w':g.res==='l'?'l':'d'}">${g.res==='w'?'Победа':g.res==='l'?'Поражение':'Ничья'}</b> против ${esc(String(g.name).slice(0,24))}</li>`).join('');
-  Hub.party(`<div class="coachface">${Art.owl('calm',c.wear)}</div><h2>${esc(c.name)}</h2><p>Уровень ${c.level} · ${n(p.xp)} опыта</p><div class="stats">${cells.map(([a,b])=>`<div><b>${b}</b><small>${a}</small></div>`).join('')}</div>${recent?`<ul class="recent">${recent}</ul>`:''}`,[['Закрыть',null,1]]);
+  Hub.party(`<div class="coachface">${Art.owl('calm',c.wear)}</div><h2>${esc(c.name)}</h2><p>Уровень ${c.level} · ${n(p.xp)} опыта</p><div class="stats">${cells.map(([a,b])=>`<div><b>${b}</b><small>${a}</small></div>`).join('')}</div><p class="netline">По сети: побед ${n(v.w)} · ничьих ${n(v.d)} · поражений ${n(v.l)}</p>${recent?`<ul class="recent">${recent}</ul>`:''}`,[['Закрыть',null,1]]);
  },
  /* ---- лидерборд ---- */
  board(){
@@ -179,6 +180,6 @@ const Online={
  },
  rankCard(){
   const m=this.me;
-  return`<button class="card rankcard" data-go="top">${Art.ico('trophy')}<span class="grow"><b>${m?`Место в лидерборде: ${m.rank|0}`:'Место в лидерборде'}</b><small>${m?`из ${m.total|0} игроков`:this.blocked()||'Загружаю…'}</small></span></button>`;
+  return`<button class="card rankcard" data-go="top">${Art.ico('trophy')}<span class="grow"><b>${m?`Место в лидерборде: ${m.rank|0}`:'Место в лидерборде'}</b><small>${m?`всего игроков: ${m.total|0}`:this.blocked()||'Загружаю…'}</small></span></button>`;
  }
 };

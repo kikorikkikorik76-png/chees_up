@@ -1,5 +1,5 @@
 /* расчёты движка в отдельном потоке */
-importScripts('engine.js?v=9');
+importScripts('engine.js?v=10');
 onmessage=e=>{
  const m=e.data,g=new Engine.Chess(m.fen);
  for(const u of m.moves)g.make(g.findUci(u));

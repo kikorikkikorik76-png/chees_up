@@ -214,3 +214,4 @@ body.lite *{transition:none!important;animation:none!important;box-shadow:none}b
 .rankcard{display:flex;align-items:center;gap:12px;text-align:left;width:100%}.rankcard .grow{display:flex;flex-direction:column}.rankcard small{color:var(--muted)}.rankcard .i{width:34px;height:34px;flex:none}
 .party .stats{margin:10px 0 0}.recent{list-style:none;padding:0;margin:10px 0 0;font-size:13px;text-align:left}.recent .r-w{color:#6fcf8f}.recent .r-l{color:#e8786f}.recent .r-d{color:var(--muted)}
 .chips.c-mode{grid-template-columns:repeat(3,minmax(0,1fr))}.c-mode button{padding-left:2px;padding-right:2px}.card.wait>button{flex:none}
+.netline{font-size:13px;color:var(--muted);margin:10px 0 0}
